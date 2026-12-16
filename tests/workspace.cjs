@@ -1,0 +1,73 @@
+module.exports=async({p,c,engine,ev,click,wait,log,assert,ready})=>{
+ const out=process.env.STAGE_PROOFS
+ const shot=async n=>{if(out)await p.screenshot({path:out+'/'+engine+'-'+n+'.png'})}
+ await shot('sets')
+ assert.equal(await p.locator('#tiles .star').count(),8)
+ await click('#tiles .cover:last-child .tile')
+ assert.equal(await p.locator('#tiles .star').count(),14)
+ await click('#tiles .star');await click('#shelf')
+ assert.equal(await p.locator('#tiles .star').count(),9)
+ await ev(()=>queue);await p.reload();await ready()
+ assert.equal(await p.locator('#tiles .star').count(),9)
+ await click('#tiles .tile');await shot('list')
+ await click('.setonly.primary')
+ await click('#typeBtn');await p.fill('#notes','Einsatz nach vier Takten\nZweite Stimme ab Refrain')
+ await click('#typeBtn')
+ assert.equal(await p.isVisible('#editor'),false)
+ await click('#inkButton')
+ async function stroke(selector,y){
+ const r=await p.locator(selector).first().boundingBox()
+ await p.mouse.move(r.x+35,r.y+y);await p.mouse.down()
+ await p.mouse.move(r.x+85,r.y+y+25,{steps:10});await p.mouse.move(r.x+130,r.y+y-12,{steps:12});await p.mouse.up()
+ }
+ const pad='.pad svg'
+ await stroke(pad,60)
+ await wait(()=>pageFor(key()).ink.length===1)
+ const before=await p.locator('.pad polyline').boundingBox()
+ await click('#inkTools button:last-child')
+ await ev(()=>$('tabview').scrollTop=0)
+ await click('#inkButton');await click('.rightTools button:nth-of-type(5)')
+ await click('#editor button[onclick*="addBlock"]')
+ await p.locator('#editBlocks textarea').last().fill('Break')
+ await click('#editor button')
+ const after=await p.locator('.pad polyline').boundingBox()
+ assert.ok(Math.abs(before.height-after.height)<1&&Math.abs(before.width-after.width)<1)
+ await click('button[onclick="step(1)"]')
+ await click('#inkButton')
+ await wait(()=>document.querySelector('#parts .surface:not(.pad) svg'))
+ await stroke('.surface:not(.pad) svg',30)
+ await wait(()=>blocksFor(key())[0].ink?.length===1)
+ await shot('live')
+ await click('#inkButton')
+ if(engine==='chromium'){
+ const cd=await c.newCDPSession(p)
+ for(const selector of ['#sheet','#tabview']){
+ const r=await p.locator(selector).boundingBox()
+ for(const d of [35,52,70,0])await cd.send('Input.dispatchTouchEvent',{type:!d?'touchEnd':d===35?'touchStart':'touchMove',touchPoints:d?[-1,1].map(i=>({x:r.x+r.width/2+i*d,y:r.y+110})):[]})
+ await p.waitForTimeout(140)
+ }
+ }else await ev(()=>{zoom(1);tabZoom(1)})
+ assert.deepEqual(await ev(()=>[state.zoom[key()],tz]),[2,2])
+ await ev(()=>queue)
+ await p.reload();await ready();await click('#tiles .tile');await click('.setonly.primary')
+ assert.match(await p.inputValue('#notes'),/Einsatz/)
+ assert.equal(await p.locator('.pad polyline').count(),1)
+ await click('button[onclick="step(1)"]')
+ assert.deepEqual(await ev(()=>[state.zoom[key()],tz]),[2,2])
+ await wait(()=>document.querySelector('.surface:not(.pad) polyline'))
+ await click('button[onclick="view(\'setview\')"]')
+ await click('button[onclick="exportTabs()"]')
+ const save=async name=>{
+ await p.waitForSelector('#pdfPanel a')
+ const download=p.waitForEvent('download');await click('#pdfPanel a')
+ const d=await download
+ if(out)await d.saveAs(out+'/'+engine+'-'+name+'.pdf')
+ return require('fs').readFileSync(await d.path())
+ }
+ const ink=await save('ink')
+ await click('#pdfPanel button:nth-of-type(2)')
+ const plain=await save('plain')
+ assert.ok(!plain.equals(ink));log('PDF',ink.length,plain.length)
+ await click('#pdfPanel button');await ev(()=>view('home'))
+ log('favorites, notes, ink, zoom, PDF OK')
+}
