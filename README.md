@@ -1,38 +1,33 @@
-# EasyJam Stage 0.3.4
+# EasyJam Stage 0.3.7
 
-## Lokal starten
+## Update für eure Band
 
-Unter Windows **EasyJam starten.cmd** doppelt anklicken. Das Fenster während des Tests geöffnet lassen. Zum Beenden das Fenster schließen.
+Vor dem Wechsel auf jedem iPad das persönliche JSON-Backup exportieren. Bei derselben Adresse im selben Browser-Speicherbereich verwendet 0.3.7 die Datenbank von 0.3.6 weiter. Jede Person behält ihren eigenen Stand. Die App enthält keine Songdateien, Backups oder Zugangsdaten.
 
-In diesem Ordner mit Node.js `node start.cjs` ausführen und [EasyJam Stage öffnen](http://127.0.0.1:8034/). Strg+C beendet den Server. Er ist nur auf diesem Computer erreichbar. Ein Doppelklick auf index.html unterstützt die Offline-Installation nicht.
+## GitHub Pages
 
-## Aus 0.3.3 umziehen
+Für das bestehende Repository die bisherige öffentliche Adresse beibehalten. Nur einen der beiden Wege verwenden.
 
-1. In der bisherigen App **Backup exportieren** und die JSON-Datei außerhalb der App aufbewahren. Sie enthält die Songdaten im Klartext.
-2. In 0.3.4 **Backup laden** wählen. Set- und Songanzahl prüfen, dann bestätigen. Der Speicher von 0.3.3 bleibt getrennt.
-3. Setreihenfolge, eigene Tabs, Notizen und Tonarten stichprobenartig prüfen. Ein erneuter Ordnerimport allein enthält keine persönlichen Bearbeitungen.
-4. Vor einem Auftritt ein datiertes externes Backup sichern. Der lokale Rücksprung schützt nicht vor dem Löschen von Website-Daten.
+1. **Bestehende Veröffentlichung ersetzen.** Das separate Pages-ZIP entpacken und alle enthaltenen Dateien gemeinsam dorthin hochladen, wo die bisherige index.html liegt. Keinen weiteren Versionsordner einfügen. Die ZIP-Datei selbst wird von GitHub Pages nicht entpackt.
+2. **Ganzes Projekt verwalten.** Den Inhalt dieses Projektordners ins Repository übernehmen. Unter Settings → Pages → Deploy from a branch den verwendeten Branch und /docs wählen. Der Ordner docs liegt direkt im Repository. Anleitung unter [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 
-Alle 0.3.4-Installationen unter derselben Origin im selben Browser-Speicherbereich verwenden dieselbe IndexedDB. Beim Wechsel von Hostname, Port oder Gerät die Daten per Backup übertragen.
+Nach der Veröffentlichung in EasyJam auf der Startseite „App-Update prüfen“ und danach „Update bereit · neu starten“ wählen. Vor dem Auftritt auf jedem iPad Version, Songs und Offline-Start prüfen.
 
-## Im Alltag
+## iCloud-Abgleich mit Apple Kurzbefehlen
 
-- **Vorherigen Stand laden** holt einen lokalen Sicherungsstand zurück. Imports mit Änderungen, Wiederherstellungen und das Entfernen von Sets oder Seteinträgen sichern den bisherigen Zustand. Es gibt genau einen solchen Platz. Eine Rücksicherung macht wiederum den ersetzten Stand verfügbar.
-- **Alle Sets aktualisieren** mit demselben Hauptordner starten. Fehlende Songs bleiben erhalten. Neue Einträge werden angehängt. Die zusätzliche Sortierung nach Dateinummern ist freiwillig. Bei einer Umbenennung des Hauptordners die gemeldeten nicht zugeordneten Quellen kontrollieren.
-- Bei gleichzeitiger Bearbeitung in zwei Fenstern wird der veraltete Schreibvorgang blockiert. Den Entwurf bei Bedarf separat exportieren, neu laden und eigene Änderungen gezielt nachtragen. Ein Backup ersetzt den gesamten Bestand.
-- **Offline bereit** bestätigt die Integrität der App-Dateien, den Datenbankzugriff und einen PDF-Test. Vor dem Auftritt die App zusätzlich im Flugmodus nach vollständigem Schließen öffnen. Die Anzeige ersetzt keine Kontrolle aller Songdateien.
-- Bei **Update bereit** auf der Startseite andere Fenster schließen und den Neustart bestätigen. Nach dem Schließen aller App-Fenster kann der Browser ein vorbereitetes Update automatisch aktivieren.
+[Einrichtung und Bedienung auf dem iPad](iPad-Kurzbefehl.md). Der Kurzbefehl wird einmalig auf dem Gerät angelegt. Über „iCloud-Abgleich“ lässt sich ein ZIP-Paket aus der Zwischenablage oder aus der Dateien-App importieren. Auch neue Setordner können separat übernommen werden. EasyJam schreibt keine Änderungen nach iCloud zurück. Die Zwischenablage wurde im Browser simuliert.
 
-## Auf dem iPad
+## Songordner und Tabs
 
-Die Laufzeitdateien auf einer eigenen stabilen HTTPS-Adresse bereitstellen. Auf dem iPad in Safari öffnen, zum Home-Bildschirm hinzufügen und die Übernahme und Offline-Prüfung in der tatsächlich genutzten App durchführen. Eine separate Adresse für 0.3.4 vermeidet Überschneidungen mit dem alten Service Worker. Die lokale Vorschau auf dem PC ist kein iPad-Server.
+- Beim ersten Hauptimport sind alle unterstützten Songordner vorausgewählt. Hauptsets und Sonstiges aufklappen, um einzelne Ordner abzuwählen. Listen-PDFs werden nur auf Wunsch übernommen.
+- Für den manuellen Abgleich auf jedem iPad „Ordner abgleichen“ wählen und denselben vollständig geladenen iCloud-Hauptordner auswählen. Nur bereits verknüpfte Sets werden geprüft. Für neue Setordner „Hauptordner laden“ verwenden. Fehlende Titel bleiben erhalten. Die Zeitangabe dokumentiert die letzte bestätigte lokale Prüfung, keine Garantie für den Stand anderer Geräte. Es gibt weder Hintergrundabgleich noch ein Zurückschreiben nach iCloud.
+- Für die Tab-Zuordnung unsichere Vorschläge mit „Passt“ bestätigen, ein anderes Ziel suchen oder überspringen. Unter „Alle Ausschnitte“ können auch automatisch erkannte Treffer korrigiert werden. Erst „Zuordnung übernehmen“ schließt die Auswahl ab. Bei bestehenden Tabs kann eine weitere Entscheidung nötig sein.
 
-Noch am Zielgerät prüfen: iCloud-Dateiauswahl, lokale Ordner, Flugmodus mit Geräteneustart, Rückkehr aus dem Hintergrund, Stift und Mehrfingerbedienung. Die automatische Tab-Erkennung erfordert weiterhin Sichtkontrolle. Handschrift ist im JSON-Backup enthalten, im PDF-Export weiterhin nicht.
+## Lokaler Betrieb und Entwicklung
 
-## Veröffentlichung und Tests
+Unter Windows mit installiertem Node.js „EasyJam starten.cmd“ doppelklicken. Alternativ im Projektordner `node start.cjs` ausführen und [lokal öffnen](http://127.0.0.1:8037/). Der lokale Test hat eine andere Adresse und deshalb einen eigenen Speicher.
 
-Die fertige sw.js ist enthalten. Nach Änderungen an Laufzeitdateien **node build.cjs** ausführen. Der Build erzeugt sw.js aus worker.template.js und SHA-256-Prüfsummen. Kein nachträgliches Umschreiben von HTML, Zeilenenden oder Skripten auf dem Server. Die Dateien in der Freigabeliste von start.cjs gemeinsam bereitstellen, .mjs mit JavaScript-MIME-Typ und sw.js ohne dauerhaften HTTP-Cache. PDF.js 4.10.38 wird lokal mit Lizenz ausgeliefert. Node.js und Playwright werden auf dem Hosting-Server nicht benötigt.
+Alle Dateien der Web-App stehen in docs. Nach jeder Änderung an der App im Projektordner `node build.cjs` ausführen und docs/sw.js gemeinsam mit den übrigen Dateien veröffentlichen. Keine nachträgliche Umwandlung der Zeilenenden. PDF.js liegt lokal mit Lizenz bei.
 
-Die Browserprüfung ist in tests/browser.cjs enthalten. Voraussetzungen sind Node.js, Playwright (getestet mit 1.66.0), Google Chrome, die Playwright-WebKit-Engine und der unveränderte Ordner Testmaterial neben dem Projekt. Aufruf mit `node tests/browser.cjs`. Der Test verwendet isolierte Profile und einen temporären Loopback-Port. In WebKit werden die Originalbytes mit relativen Pfaden als File-Objekte übergeben. Die native Ordnerauswahl wird dort nicht abgedeckt.
+Tests mit Node.js, Playwright 1.66, Chrome und Playwright-WebKit durchführen. `node tests/browser.cjs` erwartet den Testmaterial-Ordner neben diesem Projekt. `node tests/upgrade.cjs` benötigt daneben die originale EasyJam_Stage_0.3.6 mit docs-Unterordner. Beide verwenden temporäre lokale Server und separate Browserprofile. WebKit erhält die Dateien mit simulierten relativen Dateipfaden. Die iPad-Dateiauswahl und iCloud sind am Gerät zu prüfen.
 
-Der Test prüft den vollständigen Hauptimport, unveränderte und geänderte Quellen, Reihenfolge, Offline-Reload, sechs Tab-PDFs, Backup, Abbruch, Rücksicherung, konkurrierende Fenster sowie einen simulierten Speicherfehler. Der absichtlich unvollständige und der erfolgreiche Releasewechsel werden in Chrome geprüft.

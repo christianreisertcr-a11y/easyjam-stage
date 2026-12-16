@@ -3,15 +3,15 @@ const pw = require("playwright"),
   http = require("node:http"),
   assert = require("node:assert/strict"),
   crypto = require("node:crypto");
-process.chdir(__dirname + "/..");
+process.chdir(__dirname + "/../docs");
 let version = 0,
   broken = false,
   offline = false;
 const server = http.createServer((req, res) => {
   if (offline) return req.socket.destroy();
-  let name = req.url.slice(1) || "index.html";
+  if(!req.url.startsWith("/EasyJamStage/"))return res.writeHead(404).end();let name=req.url.slice("/EasyJamStage/".length) || "index.html";
   if (
-    !/^(?:stage\.css|index\.html|manifest\.json|icon(?:512)?\.png|(?:sw|desk|mapping|print|stage|storage|imports|offline)\.js|pdf(?:\.worker)?\.mjs)$/.test(
+    !/^(?:stage\.css|index\.html|manifest\.json|icon(?:512)?\.png|(?:sync|sw|desk|mapping|print|stage|storage|imports|offline)\.js|pdf(?:\.worker)?\.mjs)$/.test(
       name,
     )
   )
@@ -48,8 +48,8 @@ const server = http.createServer((req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.end(body);
 });
-const root = "../Testmaterial/Set ListeEasyJam_aktuell",
-  tabs = "../Testmaterial/EasyJam Eigene Tabs/";
+const root = "../../Testmaterial/Set ListeEasyJam_aktuell",
+  tabs = "../../Testmaterial/EasyJam Eigene Tabs/";
 server.listen(0, "127.0.0.1", async () => {
   for (const engine of process.argv.slice(2).length
     ? process.argv.slice(2)
@@ -72,7 +72,7 @@ server.listen(0, "127.0.0.1", async () => {
         ev = (fn, arg) => p.evaluate(fn, arg),
         click = (s) => p.locator(s).first().click(),
         wait = (fn) => p.waitForFunction(fn),
-        url = "http://127.0.0.1:" + server.address().port + "/",
+        url = "http://127.0.0.1:" + server.address().port + "/EasyJamStage/",
         errors = [],
         external = [];
       c.on("request", (r) => {
@@ -125,15 +125,23 @@ server.listen(0, "127.0.0.1", async () => {
                 fs.readFileSync(root + "/" + x).toString("base64"),
               ]),
           );
-        await click("#review33 .actions button");
-        await wait(
-          () =>
-            $("review33")?.querySelector("h2").textContent === "Import prüfen",
-        );
-        log(await p.locator("#review33 p").first().textContent());
-        await click("#review33 .actions button");
-        await wait(() => !busy);
-        await click("#review33 button");
+
+        await p.waitForSelector('.importBody .lead')
+        log(await p.innerText('.importBody .lead'))
+        if(main){
+          assert.equal(await p.locator('.importBody details[open]').count(),0)
+          await click('.importBody details:nth-of-type(2) summary')
+          const toggle=p.locator('.importBody details:nth-of-type(2) input').first()
+          await toggle.uncheck()
+          assert.match(await p.innerText('.importBody .lead'),/^87 /)
+          await toggle.check()
+          await click('.importBody details:nth-of-type(2) summary')
+          if(process.env.STAGE_PROOFS)await p.screenshot({path:process.env.STAGE_PROOFS+'/'+engine+'-folders.png'})
+        }
+        await click('#review33 .actions button')
+        await wait(()=>!busy)
+        await click('#review33 button')
+        assert.match(await p.innerText('#syncTime'),/22 Sets/)
       }
       await folder(true);
       const count = await ev(() => Object.keys(state.songs).length);
@@ -147,6 +155,8 @@ server.listen(0, "127.0.0.1", async () => {
       await folder(false);
       assert.deepEqual(await ev(() => current().ids), order);
       assert.equal(await ev(() => revision), rev);
+      await require("./sync.cjs")({p,ev,click,wait,engine,root,log});
+      assert.deepEqual(await ev(() => current().ids), order);
       // Exercise a changed nested file under Sonstiges without touching the fixture.
       const nested = await ev(() => {
         const s = state.sets.find((s) => s.name === "Sonstiges / Ideen");
@@ -193,18 +203,20 @@ server.listen(0, "127.0.0.1", async () => {
           })),
       );
       await p.waitForSelector(".mapRow",{timeout:45000})
-      log("Zuordnung",await p.innerText("#review33 .actions"))
-      log(await ev(()=>Array.from(document.querySelectorAll('.mapRow')).filter(r=>r.querySelector('small').innerText.includes('prüfen')).map(r=>[r.querySelector('strong').innerText,r.querySelector('select').selectedOptions[0].text])))
-      await click("#review33 .actions button")
-      for (let i = 0; i < 60; i++) {
-        const h = await p.locator("#review33 h2").innerText({ timeout: 40000 });
-        if (h === "Tab-Import prüfen") {
-          await click("#review33 button");
-          break;
-        }
-        assert.ok(h.startsWith("Nicht zugeordnet"));
-        await click("#review33 button:last-of-type");
-      }
+
+      log('Zuordnung',await p.innerText('.lead'))
+      assert.match(await p.innerText('.lead'),/3 zu prüfen/)
+      if(process.env.STAGE_PROOFS)await p.screenshot({path:process.env.STAGE_PROOFS+'/'+engine+'-map.png'})
+      await click('.decide button:nth-child(2)')
+      await p.fill('.mapGrid input','Set 4 Gonna')
+      await click('.matches button')
+      await click('.decide .primary')
+      await click('.decide .primary')
+      await click('.tabQueue summary')
+      await p.fill('details input[type=search]','Cordula')
+      await click('.summaryList button')
+      await click('.decide .primary')
+      await click('#review33 .actions button')
       await wait(() => !busy);
       await click("#review33 button");
       log(
@@ -223,6 +235,7 @@ server.listen(0, "127.0.0.1", async () => {
         ),
         "Tabs fehlen",
       );
+      assert.deepEqual(await ev(()=>state.sets.slice(0,6).map(s=>s.ids.filter(k=>blocksFor(k).length).length)),[4,7,8,8,7,11]);
       const download = p.waitForEvent("download");
       await click("#tools button:nth-child(8)");
       const raw = fs.readFileSync(await (await download).path());
@@ -352,3 +365,4 @@ server.listen(0, "127.0.0.1", async () => {
   }
   server.close();
 });
+

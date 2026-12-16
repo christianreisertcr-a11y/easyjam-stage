@@ -68,6 +68,6 @@ module.exports=async({p,c,engine,ev,click,wait,log,assert,ready})=>{
  await click('#pdfPanel button:nth-of-type(2)')
  const plain=await save('plain')
  assert.ok(!plain.equals(ink));log('PDF',ink.length,plain.length)
- await click('#pdfPanel button');await ev(()=>view('home'))
+ await click('#pdfPanel button');await ev(()=>{idx=0;render();view('home')})
  log('favorites, notes, ink, zoom, PDF OK')
 }

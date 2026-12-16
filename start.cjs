@@ -17,7 +17,7 @@ const allowed = new Set([
   "icon512.png",
   "stage.js","stage.css","desk.js","mapping.js","print.js",
   "storage.js",
-  "imports.js",
+  "imports.js","sync.js",
   "offline.js",
   "sw.js",
   "pdf.mjs",
@@ -28,7 +28,7 @@ const server = http.createServer((req, res) => {
   const name = req.url.split("?")[0].slice(1) || "index.html";
   if (!allowed.has(name) || !["HEAD", "GET"].includes(req.method))
     return res.writeHead(404).end();
-  fs.readFile(path.join(__dirname, name), (error, bytes) => {
+  fs.readFile(path.join(__dirname,"docs", name), (error, bytes) => {
     if (error) return res.writeHead(404).end();
     res.writeHead(200, {
       "Content-Type": types[name.split(".").pop()],
@@ -41,20 +41,20 @@ const server = http.createServer((req, res) => {
 function openPreview() {
   if (process.platform !== "win32" || !process.argv.includes("--open")) return;
   require("node:child_process").execFile(
-    "cmd.exe", ["/d", "/c", "start", "", "http://127.0.0.1:8035/"],
+    "cmd.exe", ["/d", "/c", "start", "", "http://127.0.0.1:8037/"],
     { windowsHide: true },
     (error) => { if (error) console.log("Bitte den Link oben im Browser öffnen."); },
   );
 }
 server.on("error", (error) => {
   console.error(error.code === "EADDRINUSE"
-    ? "Port 8035 ist belegt. Falls EasyJam bereits läuft, öffne http://127.0.0.1:8035/ im Browser."
+    ? "Port 8037 ist belegt. Falls EasyJam bereits läuft, öffne http://127.0.0.1:8037/ im Browser."
     : error.message);
   process.exitCode = 1;
 });
-server.listen(8035, "127.0.0.1", () => {
+server.listen(8037, "127.0.0.1", () => {
   console.log(
-    "EasyJam Stage 0.3.5 · http://127.0.0.1:8035/ · Strg+C zum Beenden",
+    "EasyJam Stage 0.3.7 · http://127.0.0.1:8037/ · Strg+C zum Beenden",
   );
   openPreview();
 });

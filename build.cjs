@@ -6,7 +6,7 @@ const assets = [
   "index.html",
   "stage.js","stage.css","desk.js","mapping.js","print.js",
   "storage.js",
-  "imports.js",
+  "imports.js","sync.js",
   "offline.js",
   "manifest.json",
   "icon.png",
@@ -16,12 +16,12 @@ const assets = [
 ];
 const hash = (data) => crypto.createHash("sha256").update(data).digest("hex");
 const files = Object.fromEntries(
-  assets.map((name) => [name, hash(fs.readFileSync(name))]),
+  assets.map((name) => [name, hash(fs.readFileSync("docs/"+name))]),
 );
 const template = fs.readFileSync("worker.template.js", "utf8");
 const release = hash(JSON.stringify(files) + template).slice(0, 16);
 fs.writeFileSync(
-  "sw.js",
+  "docs/sw.js",
   "const RELEASE=" +
     JSON.stringify(release) +
     ", FILES=" +
