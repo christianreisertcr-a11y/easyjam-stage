@@ -11,7 +11,7 @@ const server = http.createServer((req, res) => {
   if (offline) return req.socket.destroy();
   if(!req.url.startsWith("/EasyJamStage/"))return res.writeHead(404).end();let name=req.url.slice("/EasyJamStage/".length) || "index.html";
   if (
-    !/^(?:stage\.css|index\.html|manifest\.json|icon(?:512)?\.png|(?:sync|sw|desk|mapping|print|stage|storage|imports|offline)\.js|pdf(?:\.worker)?\.mjs)$/.test(
+    !/^(?:stage\.css|index\.html|manifest\.json|icon(?:512)?\.png|(?:sync|sw|catalog|tempo|click-worklet|metronome|desk|mapping|print|stage|storage|imports|offline)\.js|pdf(?:\.worker)?\.mjs)$/.test(
       name,
     )
   )
@@ -97,6 +97,7 @@ server.listen(0, "127.0.0.1", async () => {
       await ready();
       assert.equal(await p.innerText("#update"), "App-Update prüfen");
       log(b.version(), await p.innerText("#offlineState"));
+      if(process.env.STAGE_TEMPO){await require("./tempo.cjs")({p,c,ev,wait,ready,click,log,engine});assert.deepEqual(errors,[]);assert.deepEqual(external,[]);continue} 
       async function folder(main) {
         await click("#tools button:nth-child(" + (main ? 3 : 7) + ")");
         if (engine === "chromium") await p.setInputFiles("#folder", root);
@@ -146,6 +147,7 @@ server.listen(0, "127.0.0.1", async () => {
       await folder(true);
       const count = await ev(() => Object.keys(state.songs).length);
       assert.equal(count, 216);
+      if(process.env.STAGE_CSV)await require("./catalog.cjs")({p,ev,wait,click,log});
       await ev(async () => {
         move(0, 1);
         await queue;
@@ -365,4 +367,5 @@ server.listen(0, "127.0.0.1", async () => {
   }
   server.close();
 });
+
 

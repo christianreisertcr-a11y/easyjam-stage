@@ -15,7 +15,7 @@ const allowed = new Set([
   "manifest.json",
   "icon.png",
   "icon512.png",
-  "stage.js","stage.css","desk.js","mapping.js","print.js",
+  "stage.js","stage.css","desk.js","tempo.js","catalog.js","click-worklet.js","metronome.js","mapping.js","print.js",
   "storage.js",
   "imports.js","sync.js",
   "offline.js",
@@ -41,20 +41,20 @@ const server = http.createServer((req, res) => {
 function openPreview() {
   if (process.platform !== "win32" || !process.argv.includes("--open")) return;
   require("node:child_process").execFile(
-    "cmd.exe", ["/d", "/c", "start", "", "http://127.0.0.1:8037/"],
+    "cmd.exe", ["/d", "/c", "start", "", "http://127.0.0.1:8039/"],
     { windowsHide: true },
     (error) => { if (error) console.log("Bitte den Link oben im Browser öffnen."); },
   );
 }
 server.on("error", (error) => {
   console.error(error.code === "EADDRINUSE"
-    ? "Port 8037 ist belegt. Falls EasyJam bereits läuft, öffne http://127.0.0.1:8037/ im Browser."
+    ? "Port 8039 ist belegt. Falls EasyJam bereits läuft, öffne http://127.0.0.1:8039/ im Browser."
     : error.message);
   process.exitCode = 1;
 });
-server.listen(8037, "127.0.0.1", () => {
+server.listen(8039, "127.0.0.1", () => {
   console.log(
-    "EasyJam Stage 0.3.7 · http://127.0.0.1:8037/ · Strg+C zum Beenden",
+    "EasyJam Stage 0.3.9 · http://127.0.0.1:8039/ · Strg+C zum Beenden",
   );
   openPreview();
 });

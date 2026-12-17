@@ -3,7 +3,7 @@ const mainSet=s=>/^(?:set\s*)?\d+/i.test(s.name.trim())
 const pinned=s=>s.pinned??mainSet(s)
 function library(other){extras=other;$('findSet').value='';renderHome();document.querySelector('.shelf').scrollTop=0}
 const icons=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M3 5h7l2 3h9v12H3z','M12 5v14M5 12h14','M3 5h7l2 3h9v12H3z M12 11v6m-3-3h6','M3 7V4h7l2 3h9v3M4 20l-2-9h20l-2 9Z','M4 19l1-5L17 2l5 5L10 19z M14 5l5 5','M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5','M4 5h16M4 10h16M4 15h16M4 20h16','M4 10a8 8 0 0 1 14-4l2 3m0-5v5h-5M20 14a8 8 0 0 1-14 4l-2-3m0 5v-5h5','M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5','M4 15v5h16v-5M12 15V3m-5 5 5-5 5 5','M4 11a8 8 0 1 1 2 7M4 5v6h6M12 7v5l3 2']
-document.querySelectorAll('.rail button:not(#update)').forEach((b,i)=>b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>'))
+document.querySelectorAll('.rail button:not(#update):not(#tempoList)').forEach((b,i)=>b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>'))
 new MutationObserver(()=>{
  const ok=$('offlineState').textContent.includes('Offline bereit')
  $('health').textContent=ok?'Offline bereit':'Offline-Check'
@@ -73,6 +73,7 @@ function toggleNotes(){
 }
 function openPage(){
  const k=key()
+ Metro.sync()
  $('songtitle').textContent=song()?.name||'Kein Song'
  if(activeKey!==k){undo=[];inkRedo=[];typing=inkOn=false;activeKey=k;activeStroke=null}
  $('notes').value=state.notes[k]||''

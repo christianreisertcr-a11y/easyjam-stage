@@ -52,6 +52,7 @@ function review(title,lines,options=[],action="Änderungen speichern"){
  return new Promise(resolve=>{
  const p=importPanel(title)
  node(p,'p',lines[0],'lead')
+ for(const entry of lines.slice(1).filter(t=>t.startsWith('BPM-Liste · ')))node(p,'p',entry)
  const changes=lines.slice(1).filter(l=>/ – (neu|aktualisiert|beibehalten)$/.test(l))
  if(changes.length&&title==='Abgleich prüfen')fold(p,'Betroffene Songs · '+changes.length,changes).open=changes.length<=6
  const warnings=lines.slice(1).filter(l=>/mehrdeutig|fehlt,|keine passende|weitere gleichnamige|kein verknüpft/.test(l))
@@ -118,7 +119,10 @@ async function songImport(list, mode, via) {
     changed = 0,
     acceptAll = false,
     sort = false;
+  const tables=list.filter(f=>Catalog.accepts(f.name));
+  if(tables.length>1)throw Error('Mehrere EasyJam-BPM.csv gefunden. Bitte nur eine Liste verwenden.');
   let filtered = list.filter((f) => {
+    if(Catalog.accepts(f.name))return false;
     if (ignored(f) || !supported.test(f.name)) {
       skipped.push(f.name + " – temporär oder nicht unterstützt");
       return false;
@@ -287,6 +291,7 @@ if(!old){added.push(k);addedCount++}else updatedCount++;
       a.name.localeCompare(b.name, "de", { numeric: true }),
     );
   const root=list[0]?.webkitRelativePath?.split('/')[0]||''
+  if(tables.length){const previous=JSON.stringify(state.bpmTable);lines.unshift(await Catalog.apply(tables[0]));if(previous!==JSON.stringify(state.bpmTable))changed++}
   const summary=[(via==='sync'?root+' · ':'')+known.size+' Sets · '+addedCount+' neu · '+updatedCount+' aktualisiert · '+same+' unverändert'+(missingCount?' · '+missingCount+' fehlen':''),...skipped,...lines]
   if (!known.size) {
     report33("Keine passende Quelle", summary);

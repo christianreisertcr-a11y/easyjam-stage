@@ -25,6 +25,7 @@ function zip(entries,method=8){
 module.exports=async({p,ev,click,wait,engine,root,log})=>{
  const out=process.env.STAGE_PROOFS
  const files=fs.readdirSync(root,{recursive:true}).filter(x=>fs.statSync(root+'/'+x).isFile()).map(x=>[root.split('/').pop()+'/'+x.replaceAll('\\','/'),fs.readFileSync(root+'/'+x)])
+ if(process.env.STAGE_CSV)files.push([root.split("/").pop()+"/EasyJam-BPM.csv",fs.readFileSync(process.env.STAGE_CSV)])
  const packet=zip(files)
  const rev=await ev(()=>revision)
  const open=async()=>{await click('#syncNow');await p.waitForSelector('#pasteSync')}
@@ -36,6 +37,7 @@ module.exports=async({p,ev,click,wait,engine,root,log})=>{
  await ev(text=>Object.defineProperty(navigator,'clipboard',{value:{readText:async()=>text},configurable:true}),packet.toString('base64').match(/.{1,76}/g).join('\n'))
  await click('#pasteSync')
  await p.waitForSelector('.lead')
+ if(process.env.STAGE_CSV)assert.match(await p.innerText('#review33'),/BPM-Liste/)
  log('ZIP',await p.innerText('.lead'))
  assert.match(await p.innerText('.lead'),/216 unverändert/)
  await finish()

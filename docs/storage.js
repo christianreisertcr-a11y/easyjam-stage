@@ -155,10 +155,12 @@ function validate(x) {
   for (const [k, n] of Object.entries(x.notes))
     requireValid(Object.hasOwn(x.songs, k) && string(n), "Notiz");
   requireValid(Object.values(x.tabSources || {}).every(string), "Tab-Quellen");
+  Tempo.prepare(x);
   x.schema = 2;
   return x;
 }
 function lockUI(on) {
+  if(on) Metro.leave();
   busy = on;
   for (const el of document.querySelectorAll(
     "body > section:not(#review33),body > main,body > header,body > nav",
@@ -175,11 +177,12 @@ function backup(snapshot = state) {
     new Blob([JSON.stringify(snapshot)], { type: "application/json" }),
   );
   a.download =
-    "EasyJam-0.3.7-" + new Date().toISOString().replaceAll(":", "-") + ".json";
+    "EasyJam-0.3.9-" + new Date().toISOString().replaceAll(":", "-") + ".json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 function failure(e) {
+  Metro.leave();
   blocked = true;
   lockUI(false);
   const w = $("warning");
@@ -392,6 +395,7 @@ async function initialize() {
     );
     revision = rev ?? 0;
     $("recover").disabled = !prevKey;
+    let needsTempoMigration = saved && saved.tempos===undefined;
     try {
       state = validate(saved ?? state);
     } catch (e) {
@@ -402,7 +406,9 @@ async function initialize() {
         throw e;
       await commit(previous.state, false);
       state = previous.state;
+      needsTempoMigration = false;
     }
+    if(needsTempoMigration) await commit(state,false);
     sid = state.sets[0]?.id;
     render();
     view("home");

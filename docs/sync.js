@@ -67,7 +67,7 @@ const StageSync = (() => {
      const parts=name.split('/'),file=parts.at(-1)
      check(!parts.includes(''))
      check(!/\.icloud$/i.test(file),'iCloud-Dateien fehlen im Paket. Lade den Ordner in „Dateien“ vollständig herunter.')
-     if(parts.some(x=>x.startsWith('.'))||ignored({name:file})||!supported.test(file))continue
+     if(parts.some(x=>x.startsWith('.'))||ignored({name:file})||(!supported.test(file)&&!Catalog.accepts(file)))continue
      check(!seen.has(canonical(name)),'Doppelte Datei im ZIP: '+name)
      seen.add(canonical(name))
      check(!(flags&1)&&[0,8].includes(method),'Bitte ein unverschlüsseltes Standard-ZIP verwenden.')
@@ -88,7 +88,7 @@ const StageSync = (() => {
      check(content.length===e.length&&crc32(content)===e.crc,'Datei beschädigt: '+e.name)
      if(!(i%12))$('busy').textContent='Prüfe Datei '+(i+1)+' von '+entries.length
      const name=e.name.split('/').pop()
-     const type=({txt:'text/plain',rtf:'application/rtf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',pdf:'application/pdf'})[name.split('.').pop().toLowerCase()]
+     const type=({csv:'text/csv',txt:'text/plain',rtf:'application/rtf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',pdf:'application/pdf'})[name.split('.').pop().toLowerCase()]
      files.push({path:e.name,file:new File([content],name,{type})})
    }
    return files

@@ -302,6 +302,7 @@ div.onpointermove = (e) => {
 };
 
 function view(v) {
+  if(v!=="live") Metro.leave();
   document.body.classList.remove("home", "setview", "live");
   document.body.classList.add(v);
   if(v==="live")render();if(v==="home")renderHome();

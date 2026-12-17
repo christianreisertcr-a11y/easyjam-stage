@@ -1,8 +1,14 @@
-# EasyJam Stage 0.3.7
+# EasyJam Stage 0.3.9
+
+[BPM-Verwaltung, Metronom, Testbericht und iPad-Checkliste](BPM.md)
+
+## Neu in 0.3.9
+
+[Gemeinsame BPM-Liste in iCloud verwenden](BPM-Liste.md). Die CSV bleibt außerhalb des Projekts.
 
 ## Update für eure Band
 
-Vor dem Wechsel auf jedem iPad das persönliche JSON-Backup exportieren. Bei derselben Adresse im selben Browser-Speicherbereich verwendet 0.3.7 die Datenbank von 0.3.6 weiter. Jede Person behält ihren eigenen Stand. Die App enthält keine Songdateien, Backups oder Zugangsdaten.
+Vor dem Wechsel auf jedem iPad das persönliche JSON-Backup exportieren. Bei derselben Adresse im selben Browser-Speicherbereich verwendet 0.3.9 die Datenbank von 0.3.8 weiter. Jede Person behält ihren eigenen Stand. Die App enthält keine Songdateien, Backups oder Zugangsdaten.
 
 ## GitHub Pages
 
@@ -25,9 +31,9 @@ Nach der Veröffentlichung in EasyJam auf der Startseite „App-Update prüfen�
 
 ## Lokaler Betrieb und Entwicklung
 
-Unter Windows mit installiertem Node.js „EasyJam starten.cmd“ doppelklicken. Alternativ im Projektordner `node start.cjs` ausführen und [lokal öffnen](http://127.0.0.1:8037/). Der lokale Test hat eine andere Adresse und deshalb einen eigenen Speicher.
+Unter Windows mit installiertem Node.js „EasyJam starten.cmd“ doppelklicken. Alternativ im Projektordner `node start.cjs` ausführen und [lokal öffnen](http://127.0.0.1:8039/). Der lokale Test hat eine andere Adresse und deshalb einen eigenen Speicher.
 
 Alle Dateien der Web-App stehen in docs. Nach jeder Änderung an der App im Projektordner `node build.cjs` ausführen und docs/sw.js gemeinsam mit den übrigen Dateien veröffentlichen. Keine nachträgliche Umwandlung der Zeilenenden. PDF.js liegt lokal mit Lizenz bei.
 
-Tests mit Node.js, Playwright 1.66, Chrome und Playwright-WebKit durchführen. `node tests/browser.cjs` erwartet den Testmaterial-Ordner neben diesem Projekt. `node tests/upgrade.cjs` benötigt daneben die originale EasyJam_Stage_0.3.6 mit docs-Unterordner. Beide verwenden temporäre lokale Server und separate Browserprofile. WebKit erhält die Dateien mit simulierten relativen Dateipfaden. Die iPad-Dateiauswahl und iCloud sind am Gerät zu prüfen.
+Tests mit Node.js, Playwright 1.66, Chrome und Playwright-WebKit durchführen. `node tests/browser.cjs` erwartet den Testmaterial-Ordner neben diesem Projekt. `node tests/upgrade.cjs` benötigt daneben die originale EasyJam_Stage_0.3.8 mit docs-Unterordner. Beide verwenden temporäre lokale Server und separate Browserprofile. WebKit erhält die Dateien mit simulierten relativen Dateipfaden. Die iPad-Dateiauswahl und iCloud sind am Gerät zu prüfen.
 

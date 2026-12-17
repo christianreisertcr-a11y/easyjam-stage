@@ -133,3 +133,45 @@ body.live #notearea{padding:0;width:41%;background:#f8f8f5;overflow:hidden}
 #review33 .syncAlt button{font-size:14px;flex:1;padding:8px}
 @media(max-width:850px){.bar #findSet{width:100%}#syncNow{font-size:14px;padding:8px}.syncAlt{flex-direction:column}}
 
+/* Tempo */
+#tempoChip{color:var(--mint);font-variant-numeric:tabular-nums;white-space:nowrap}
+#tempoChip.running{background:var(--mint);color:#08261d}
+#tempoLayer{position:fixed;inset:0;display:grid;place-items:center;z-index:370;background:#050812aa;padding:14px}
+#tempoLayer.compact{background:none;pointer-events:none;place-items:start end;padding-top:calc(73px + env(safe-area-inset-top));padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+.tempoCard{background:var(--surface);border:1px solid #444959;box-shadow:0 12px 48px #0007;border-radius:20px;display:flex;flex-direction:column;pointer-events:auto;overflow:hidden;padding:15px;gap:10px;width:min(760px,94vw);max-height:88dvh}
+#tempoEdit{width:min(410px,94vw);max-height: min(85dvh,720px)}
+.compact #tempoEdit{max-height:calc(100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.tRow{display:flex;align-items:center;gap:7px;justify-content:space-between}
+.tRow>*{min-width:0}
+.tempoCard h2{margin:0;font-size:21px}
+.tempoCard small,#tInfo,#tResult{display:block;color:var(--dim);font-size:13px}
+.tempoCard button,.tempoCard select,.tempoCard input{min-height:44px;font-size:16px;touch-action:manipulation;padding:8px 11px;max-width:100%}
+.tempoCard button{min-width:44px}
+.tFilters,#tJump,#tSuggestions{flex-wrap:wrap}
+.tFilters>*{flex:1 1 144px}
+#tRows,.tScroll{overflow:auto;overscroll-behavior:contain}
+#tRows button{width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;overflow-wrap:anywhere}
+#tRows button:hover{background:#242834}
+#tRows b{text-align:right;color:var(--mint);flex:none}
+#tName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tClose{flex:none}
+.tScroll>*+*,.tempoCard details>*+*{margin-top:9px}
+.tempoCard details{border-top:1px solid var(--line);padding:4px 0}
+.tempoCard summary{padding:10px 0;cursor:pointer;font-weight:600}
+.tempoCard label{display:flex;align-items:center;justify-content:space-between;flex:1;gap:6px;color:#c7cfdf;font-size:14px}
+#tSong label,.tempoCard .tRow label:has(select){display:block}
+#tSong input,.tempoCard .tRow select{width:100%;margin-top:5px}
+#tParts input[type=number]{max-width:90px}
+#tTap{flex:1;min-height:66px;color:var(--mint);font-size:21px;letter-spacing:1px;user-select:none;-webkit-user-select:none;touch-action:none}
+#tValue{text-align:center;font-size:23px;font-weight:bold;width:115px;appearance:textfield}
+#tValue::-webkit-inner-spin-button{appearance:none}
+#tStart{flex:1}
+#tJump{justify-content:flex-start}
+#tStop,#tAlert{position:fixed;z-index:500;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));background:#b02a40;color:white;font-size:17px;font-weight:bold;box-shadow:0 3px 15px #0005;font-variant-numeric:tabular-nums;min-height:48px;min-width:208px;white-space:nowrap}
+#tStop.pulse{background:white;color:#861529}
+#tStop.pulse[data-strong=yes]{background:var(--mint);color:#092820}
+#tAlert{white-space:normal;width:min(470px,90vw)}
+body.live #songtitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:30px}
+@media(max-width:910px){body.live nav{gap:4px;padding:8px}body.live nav button{padding:7px;min-width:38px}body.live nav button[onclick="fit()"]{display:none}}
+@media(max-width:655px){body.live nav button[onclick="resetZoom()"],body.live nav button[onclick="view('home')"]{display:none}body.live #songtitle{display:none}body.live nav{flex-wrap:wrap}}
+

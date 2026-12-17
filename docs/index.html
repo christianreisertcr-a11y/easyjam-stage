@@ -535,7 +535,7 @@
       overflow-x: auto;
     }
   </style>
-  <link rel="stylesheet" href="stage.css"><body class="home"><section id="home"><div class="rail"><div class="logo"><i></i>EasyJam <em>STAGE</em></div><div class="cap">Bibliothek</div><button id="shelf" onclick="library(false)">Meine Sets</button><button id="other" onclick="library(true)">Sonstiges</button><div class="cap">Werkzeuge</div><div id="tools">
+  <link rel="stylesheet" href="stage.css"><body class="home"><section id="home"><div class="rail"><div class="logo"><i></i>EasyJam <em>STAGE</em></div><div class="cap">Bibliothek</div><button id="shelf" onclick="library(false)">Meine Sets</button><button id="other" onclick="library(true)">Sonstiges</button><button id="tempoList" onclick="Metro.library()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18L15 4H9L3 20ZM12 16l8-12M6 16h12"/></svg>BPM-Verwaltung</button><div class="cap">Werkzeuge</div><div id="tools">
         <button
           onclick="
             newSet();
@@ -557,8 +557,8 @@
           Vorherigen Stand laden</button
         ><button id="update" onclick="checkUpdate()">App-Update prüfen</button>
       </div>
-      <div class="foot">EasyJam Stage · 0.3.7<p id="syncTime"></p><p id="lastSave" role="status"></p></div></div><div class="shelf"><div class="bar"><span id="health">Offline-Check</span><button id="syncNow" onclick="StageSync.show()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18a4.5 4.5 0 0 1 1-9 6.5 6.5 0 0 1 12-1 5 5 0 0 1 1 10M12 12v9m-4-4 4 4 4-4"/></svg>iCloud-Abgleich</button><input id="findSet" type="search" placeholder="Sets suchen" oninput="renderHome()"></div><div class="heading"><h1 id="pageTitle">Meine Sets</h1><button class="primary" onclick="newSet();if(current())view('setview')">＋ Neues Set</button></div><div id="tiles"></div><p id="offlineState" role="status">Offline-Installation läuft …</p></div></section><header>
-      <button onclick="view('home')">‹ Sets</button><small>0.3.7</small
+      <div class="foot">EasyJam Stage · 0.3.9<p id="syncTime"></p><p id="lastSave" role="status"></p></div></div><div class="shelf"><div class="bar"><span id="health">Offline-Check</span><button id="syncNow" onclick="StageSync.show()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18a4.5 4.5 0 0 1 1-9 6.5 6.5 0 0 1 12-1 5 5 0 0 1 1 10M12 12v9m-4-4 4 4 4-4"/></svg>iCloud-Abgleich</button><input id="findSet" type="search" placeholder="Sets suchen" oninput="renderHome()"></div><div class="heading"><h1 id="pageTitle">Meine Sets</h1><button class="primary" onclick="newSet();if(current())view('setview')">＋ Neues Set</button></div><div id="tiles"></div><p id="offlineState" role="status">Offline-Installation läuft …</p></div></section><header>
+      <button onclick="view('home')">‹ Sets</button><small>0.3.9</small
       ><select id="sets"></select
       ><button onclick="newSet()">+ Set</button
       ><button onclick="renameSet()">Umbenennen</button
@@ -598,7 +598,7 @@
       ><button onclick="zoom(0.15)">+</button
       ><button onclick="resetZoom()">100%</button
       ><button onclick="fit()">Breite</button
-      ><button id="noteButton" onclick="toggleNotes()">Notizen</button
+      ><button id="tempoChip" class="liveonly" onclick="Metro.edit()">♩ BPM</button><button id="noteButton" onclick="toggleNotes()">Notizen</button
       ><button id="keyButton" onclick="setKey()">Key: —</button
       ><small id="status"></small>
     </nav>
@@ -652,7 +652,7 @@
     <div id="warning" role="alert" hidden></div>
     <div id="busy" hidden>Bitte warten …</div>
     <script src="stage.js"></script>
-    <script src="desk.js"></script><script src="mapping.js"></script><script src="print.js"></script><script src="storage.js"></script>
+    <script src="desk.js"></script><script src="mapping.js"></script><script src="print.js"></script><script src="catalog.js"></script><script src="tempo.js"></script><script src="metronome.js"></script><script src="storage.js"></script>
     <script src="imports.js"></script>
     <script src="sync.js"></script><script src="offline.js"></script>
   </body>

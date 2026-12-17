@@ -4,7 +4,7 @@
 
 ## Vorbereitung
 
-1. EasyJam Stage 0.3.7 öffnen und ein persönliches Backup exportieren.
+1. EasyJam Stage 0.3.9 öffnen und ein persönliches Backup exportieren.
 2. In „Dateien“ kontrollieren, dass der geteilte iCloud-Hauptordner mit den aktuellen Sets vollständig verfügbar ist. Wenn möglich den Ordner lokal geladen halten. Nicht den übergeordneten iCloud-Ordner oder ein Verzeichnis mit privaten Dokumenten verwenden.
 3. In der Apple-App **Kurzbefehle** auf **+** tippen und den neuen Kurzbefehl exakt **EasyJam Sync** nennen.
 
