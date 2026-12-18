@@ -1,3 +1,5 @@
+// Compatibility for Safari without Promise.withResolvers
+if(!Promise.withResolvers)Promise.withResolvers=function(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject}};
 /**
  * @licstart The following is the entire license notice for the
  * JavaScript code in this page
@@ -56402,11 +56404,12 @@ class WorkerTask {
   }
 }
 class WorkerMessageHandler {
-  static {
+  // EasyJam: equivalent initialization for Safari 15 without static blocks.
+  static _easyJamSetup = (()=>{
     if (typeof window === "undefined" && !isNodeJS && typeof self !== "undefined" && typeof self.postMessage === "function" && "onmessage" in self) {
       this.initializeFromPort(self);
     }
-  }
+  })();
   static setup(handler, port) {
     let testMessageProcessed = false;
     handler.on("test", data => {

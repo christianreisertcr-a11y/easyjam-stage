@@ -52,7 +52,7 @@ function review(title,lines,options=[],action="Änderungen speichern"){
  return new Promise(resolve=>{
  const p=importPanel(title)
  node(p,'p',lines[0],'lead')
- for(const entry of lines.slice(1).filter(t=>t.startsWith('BPM-Liste · ')))node(p,'p',entry)
+ for(const entry of lines.slice(1).filter(t=>t.match(/^(BPM-Liste|Banddatei) · /)))node(p,'p',entry)
  const changes=lines.slice(1).filter(l=>/ – (neu|aktualisiert|beibehalten)$/.test(l))
  if(changes.length&&title==='Abgleich prüfen')fold(p,'Betroffene Songs · '+changes.length,changes).open=changes.length<=6
  const warnings=lines.slice(1).filter(l=>/mehrdeutig|fehlt,|keine passende|weitere gleichnamige|kein verknüpft/.test(l))
@@ -119,10 +119,12 @@ async function songImport(list, mode, via) {
     changed = 0,
     acceptAll = false,
     sort = false;
+  if(list.some(f=>/\.icloud$/i.test(f.name)))throw Error("Nicht alle Dateien sind lokal geladen. Bitte in Dateien zuerst herunterladen.");
   const tables=list.filter(f=>Catalog.accepts(f.name));
   if(tables.length>1)throw Error('Mehrere EasyJam-BPM.csv gefunden. Bitte nur eine Liste verwenden.');
   let filtered = list.filter((f) => {
-    if(Catalog.accepts(f.name))return false;
+    if(f.webkitRelativePath?.split("/").some(part=>part.startsWith(".")))return false;
+    if(Catalog.accepts(f.name)||f.webkitRelativePath?.split("/").some(part=>canonical(part)==="protokolle für webapp"))return false;
     if (ignored(f) || !supported.test(f.name)) {
       skipped.push(f.name + " – temporär oder nicht unterstützt");
       return false;
@@ -132,6 +134,7 @@ async function songImport(list, mode, via) {
   const lists = filtered.filter(
     (f) => /\.pdf$/i.test(f.name) && /(?:set|song)[ _-]*list/i.test(f.name),
   );
+  if(!filtered.length)throw Error("Keine Songdateien erhalten. Bitte den Hauptordner mit Sets auswählen.");
   const first=mode==='main'&&!state.sets.length
   if (mode==='main'||(lists.length&&mode!=='all')){
     filtered=await chooseFolders(filtered,lists,skipped,mode,first)
@@ -154,7 +157,7 @@ async function songImport(list, mode, via) {
     groups.get(id).items.push(f);
   }
   const include = new Set()
-  if(via==='sync'&&mode==='all'){
+  if(mode==='all'){
     const unknown=[...groups.values()].filter(g=>!state.sets.some(s=>
       s.sourcePath ? canonical(s.sourcePath)===canonical(g.path) || (s.sourceMode==='single'&&canonical(s.sourcePath)===canonical(g.path.split('/').at(-1))) :
       canonical(s.sourceFolder||s.name)===canonical(g.name)))
@@ -163,7 +166,7 @@ async function songImport(list, mode, via) {
       if(!await review('Weitere Ordner', ['Welche zusätzlichen Sets möchtest du aufnehmen? Ohne Auswahl werden nur bekannte Sets geprüft.'],what,'Weiter'))throw cancelled
     }
   }
-  const plans = [];
+  let processed=0; const plans = [],reordered=[];
   for (const { name, path, items } of groups.values()) {
     let candidates =
       mode === "files"
@@ -205,6 +208,9 @@ async function songImport(list, mode, via) {
     const incoming = new Set(),
       added = [];
     for (const f of items) {
+      $("busy").textContent="Songs lesen · "+(++processed)+" / "+filtered.length+" · "+name;
+      if(processed%12===1)await new Promise(r=>setTimeout(r,0));
+      if(!f.size)throw Error("Leere Datei: "+f.name);
       const title = f.name.replace(/\.[^.]+$/, ""),
         ext = f.name.split(".").pop().toLowerCase();
       const matches = set.ids.filter(
@@ -231,7 +237,8 @@ async function songImport(list, mode, via) {
       incoming.add(k);
       const old = state.songs[k],
         data = await read(f);
-      if (old && old.name === title && old.ext===ext && old.data.slice(old.data.indexOf(",")+1)===data.slice(data.indexOf(",")+1)) {
+      const sameContent=old&&old.ext===ext&&old.data.slice(old.data.indexOf(",")+1)===data.slice(data.indexOf(",")+1);
+      if(sameContent&&old.name===title){
         same++;
         continue;
       }
@@ -242,7 +249,7 @@ async function songImport(list, mode, via) {
         data,
         text: /^(txt|rtf)$/.test(ext) ? await f.text() : null,
       };
-      if (old && !acceptAll) {
+      if (old && !sameContent && !acceptAll) {
         const choice = await compare33(
           set.name + " · " + title,
           old,
@@ -280,7 +287,7 @@ if(!old){added.push(k);addedCount++}else updatedCount++;
         numeric: true,
       });
     set.ids.push(...added.sort(order));
-    plans.push(() => set.ids.sort(order));
+    if(set.ids.some((k,i)=>i&&order(set.ids[i-1],k)>0)){reordered.push(set.name);plans.push(()=>set.ids.sort(order))}
   }
   if (mode === "all")
     for (const s of state.sets)
@@ -291,18 +298,19 @@ if(!old){added.push(k);addedCount++}else updatedCount++;
       a.name.localeCompare(b.name, "de", { numeric: true }),
     );
   const root=list[0]?.webkitRelativePath?.split('/')[0]||''
+  if(via==="band")lines.unshift("Banddatei · Persönliche Daten bleiben lokal. Eine enthaltene BPM-Liste ersetzt die bisherigen Vorschläge.");
   if(tables.length){const previous=JSON.stringify(state.bpmTable);lines.unshift(await Catalog.apply(tables[0]));if(previous!==JSON.stringify(state.bpmTable))changed++}
   const summary=[(via==='sync'?root+' · ':'')+known.size+' Sets · '+addedCount+' neu · '+updatedCount+' aktualisiert · '+same+' unverändert'+(missingCount?' · '+missingCount+' fehlen':''),...skipped,...lines]
   if (!known.size) {
     report33("Keine passende Quelle", summary);
     return;
   }
-  options.push([
-    "Bestehende Reihenfolge nach Dateinummern neu sortieren",
+  if(reordered.length)options.push([
+    "Reihenfolge nach Dateinummern übernehmen · "+reordered.join(", "),
     (on) => (sort = on),
     false,
   ]);
-  const noChange=mode==='all'&&!changed
+  const noChange=mode==='all'&&!changed&&!reordered.length&&via!=='band'
   if(!first&&!(await review(mode==='all'?'Abgleich prüfen':'Import prüfen',summary,noChange?[]:options,noChange?'Prüfung abschließen':'Änderungen speichern')))throw cancelled;
   if (sort) plans.forEach((fn) => fn());
   return {
@@ -322,7 +330,7 @@ files.onchange = () => selected(files, (list) => songImport(list, "files"));
 folder.onchange = () => {
   const mode = refreshAll ? "all" : bulkMain ? "main" : "single";
   refreshAll = bulkMain = false;
-  selected(folder, (list) => songImport(list, mode));
+  if(Band.got(Array.from(folder.files)))selected(folder, (list) => songImport(list, mode));
 };
 function importTabs(input, all) {
   selected(input, async (list) => {

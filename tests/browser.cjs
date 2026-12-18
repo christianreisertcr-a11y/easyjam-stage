@@ -11,7 +11,7 @@ const server = http.createServer((req, res) => {
   if (offline) return req.socket.destroy();
   if(!req.url.startsWith("/EasyJamStage/"))return res.writeHead(404).end();let name=req.url.slice("/EasyJamStage/".length) || "index.html";
   if (
-    !/^(?:stage\.css|index\.html|manifest\.json|icon(?:512)?\.png|(?:sync|sw|catalog|tempo|click-worklet|metronome|desk|mapping|print|stage|storage|imports|offline)\.js|pdf(?:\.worker)?\.mjs)$/.test(
+    !/^(?:stage\.css|index\.html|manifest\.json|icon(?:512)?\.png|(?:sync|sw|band|player|reader|catalog|tempo|click-worklet|metronome|desk|mapping|print|stage|storage|imports|offline)\.js|pdf(?:\.worker)?\.mjs)$/.test(
       name,
     )
   )
@@ -95,11 +95,12 @@ server.listen(0, "127.0.0.1", async () => {
         );
       await p.goto(url);
       await ready();
-      assert.equal(await p.innerText("#update"), "App-Update prüfen");
+      assert.equal(await p.textContent("#update"), "App-Update prüfen");
       log(b.version(), await p.innerText("#offlineState"));
+      if(process.env.STAGE_PRACTICE){await require("./practice.cjs")({p,c,ev,click,wait,ready,engine,log});assert.deepEqual(errors,[]);continue}
       if(process.env.STAGE_TEMPO){await require("./tempo.cjs")({p,c,ev,wait,ready,click,log,engine});assert.deepEqual(errors,[]);assert.deepEqual(external,[]);continue} 
       async function folder(main) {
-        await click("#tools button:nth-child(" + (main ? 3 : 7) + ")");
+        await click("#primaryLoad");await p.locator("#review33 button").filter({hasText:/Ordner aus|Ordneraus/}).first().click();
         if (engine === "chromium") await p.setInputFiles("#folder", root);
         else
           await ev(
@@ -179,7 +180,7 @@ server.listen(0, "127.0.0.1", async () => {
         await ev((id) => state.songs[id].text, nested[1]),
         "UPDATED",
       );
-      await click("#recover");
+      await ev(()=>$("settings").open=true);await click("#recover");
       await wait(() => !busy);
       assert.notEqual(
         await ev((id) => state.songs[id].text, nested[1]),
@@ -191,7 +192,7 @@ server.listen(0, "127.0.0.1", async () => {
       await p.reload();
       await ready();
       log("offline", await ev(() => [navigator.onLine, state.sets.length]));
-      await click("#tools button:nth-child(5)");
+      await click("#upload");
       await click("#review33 button");
       await p.setInputFiles(
         "#tabpack",
@@ -239,7 +240,7 @@ server.listen(0, "127.0.0.1", async () => {
       );
       assert.deepEqual(await ev(()=>state.sets.slice(0,6).map(s=>s.ids.filter(k=>blocksFor(k).length).length)),[4,7,8,8,7,11]);
       const download = p.waitForEvent("download");
-      await click("#tools button:nth-child(8)");
+      await ev(()=>$("settings").open=true);await click("#saveBackup");
       const raw = fs.readFileSync(await (await download).path());
       const restore = (x) =>
         p.setInputFiles("#restore", {
@@ -262,7 +263,7 @@ server.listen(0, "127.0.0.1", async () => {
       await restore(legacy);
       await wait(() => !busy);
       assert.equal(await ev(() => current().name), "Legacy");
-      await click("#recover");
+      await ev(()=>$("settings").open=true);await click("#recover");
       await wait(() => !busy);
       assert.equal(
         await ev((x) => JSON.stringify(state) === x, raw.toString()),
@@ -305,7 +306,7 @@ server.listen(0, "127.0.0.1", async () => {
       if (engine === "chromium") {
         version = 1;
         broken = true;
-        await click("#update");
+        await ev(()=>$("settings").open=true);await click("#update");
         await wait(() => $("update").textContent.includes("fehlgeschlagen"));
         await p.reload();
         await ready();
@@ -313,7 +314,7 @@ server.listen(0, "127.0.0.1", async () => {
         log("incomplete release rejected");
         version = 2;
         broken = false;
-        await click("#update");
+        await ev(()=>$("settings").open=true);await click("#update");
         await wait(
           () =>
             registration.waiting && $("update").textContent.includes("bereit"),

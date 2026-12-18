@@ -17,8 +17,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .rail button{display:flex;align-items:center;gap:10px;background:none;border:none;text-align:left;color:#c0c6d5;font-size:14px;padding:9px 11px;flex-shrink:0}
 .rail button:hover{background:#ffffff09}.rail button.selected{background:#64ebc216;color:var(--mint)}
 .rail button svg{width:18px;height:18px;flex:none}
-.rail #tools button:nth-child(1){display:none}
-#tools button:nth-child(8){margin-top:16px;border-top:1px solid var(--line);border-radius:0}
+
+#settings{margin-top:16px;border-top:1px solid var(--line);border-radius:0}
 .foot{margin-top:auto;padding:20px 11px 0;letter-spacing:.3px;font-weight:500}.foot p{margin:4px 0}
 .shelf{padding:clamp(22px,3.8vw,68px);background:radial-gradient(ellipse at 70% -40%,#203039,transparent 58%)}
 .bar,.heading,.rightTools,.actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
@@ -174,4 +174,91 @@ body.live #notearea{padding:0;width:41%;background:#f8f8f5;overflow:hidden}
 body.live #songtitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:30px}
 @media(max-width:910px){body.live nav{gap:4px;padding:8px}body.live nav button{padding:7px;min-width:38px}body.live nav button[onclick="fit()"]{display:none}}
 @media(max-width:655px){body.live nav button[onclick="resetZoom()"],body.live nav button[onclick="view('home')"]{display:none}body.live #songtitle{display:none}body.live nav{flex-wrap:wrap}}
+
+
+/* Mobile stage and library */
+#settings{padding:10px 4px;line-height:1.55}
+#settings summary{padding:10px;cursor:pointer}
+#settings label{display:flex;align-items:center;gap:8px;font-size:14px}
+#settings small{display:block;color:var(--dim);padding:10px;overflow-wrap:anywhere}
+#settings button{width:100%}
+#settings #syncNow{margin:0;color:var(--dim);background:none}
+#primaryLoad,#upload{color:var(--mint)}
+#review33 .importBody>button{margin:6px 6px 0 0}
+#review33 .importBody{max-width:100%;overflow-wrap:anywhere}
+.dropRoot{border:1px dashed #69ebc288;border-radius:12px;padding:20px;text-align:center;color:var(--mint);margin:14px 0}
+#ride{position:fixed;top:calc(68px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:8;display:flex;padding:5px;border:1px solid var(--line);border-radius:14px;background:#141721;box-shadow:0 6px 18px #0006;gap:4px;max-width:99vw}
+#ride button{min-width:40px;padding:6px 9px;white-space:nowrap;touch-action:manipulation}
+#rideRun,#scrollOpen.running{background:var(--mint);color:#08261d}
+#review33 .ocrText,#editBlocks textarea{font:16px/1.35 monospace;white-space:pre;overflow:auto;width:100%;min-height:180px}
+#editBlocks,#editor select,.block input,.importBody select{max-width:100%}
+#review33 .importBody .actions{flex-wrap:wrap}
+body.live nav button{min-height:42px}
+@media(max-width:1100px){
+body.live nav button[onclick="fit()"]{display:none}
+body.live nav{gap:5px;padding:8px}
+body.live nav button{padding:6px 9px}
+}
+@media(max-width:890px){
+body.live nav button[onclick="resetZoom()"],body.live nav button[onclick="view('home')"]{display:none}
+body.live nav{gap:4px}body.live nav button{padding:6px}
+}
+@media(max-width:700px){
+body.live nav button[onclick^="zoom"],body.live #keyButton{display:none}
+body.live nav{justify-content:center;padding:5px 2px}
+body.live nav button{min-width:35px;font-size:14px}
+body.live #songtitle{display:none}
+#ride{top:calc(55px + env(safe-area-inset-top))}
+#ride button{font-size:13px;padding:5px}
+#home .rail{order:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:10px}
+#home .shelf{order:1;padding:12px}
+#home .rail .logo{padding:0 6px 5px}
+#home .rail .cap{display:none}
+#home .rail button{font-size:14px;min-height:42px;overflow-wrap:anywhere}
+#settings{grid-column:1/-1;margin:0;padding:0}
+#home .foot{font-size:11px;margin:0;padding:4px}
+#home .foot p{margin:2px 0}
+#home #findSet{width:100%}
+#home .heading{gap:6px;flex-wrap:wrap}
+#home h1{font-size:26px}
+#tempoLayer{padding:4px}
+#tempoLayer.compact{padding-top:calc(59px + env(safe-area-inset-top))}
+.tempoCard{padding:10px;gap:7px;max-height:94dvh}
+#tempoEdit{max-height:93dvh}
+.compact #tempoEdit{max-height:calc(100dvh - 130px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+#tempoShelf .tFilters>*{flex:1 1 124px}
+.tempoCard button,.tempoCard input,.tempoCard select{font-size:14px;padding:6px}
+#tName{font-size:14px}
+#tSave,#tFind{white-space:normal}
+body.setview main{flex-direction:column}
+body.setview aside{width:100%;max-width:none;flex:1;min-height:0}
+body.setview article{display:none}
+body.setview header,body.setview nav{padding:6px;gap:4px}
+body.setview header button,body.setview nav button{padding:6px;font-size:13px}
+body.setview header select{max-width:58vw}
+body.setview #keyButton,body.setview #status{display:none}
+body.live .rightTools{max-height:140px;overflow:auto;align-content:flex-start}
+body.live #tabview{min-width:0}
+#review33 .importBody .actions{position:static}
+#review33 .importBody{padding:12px}
+#editor .block{overflow:auto}
+#editor button,#editor input,#editor select{max-width:100%;white-space:normal}
+}
+@media(max-height:500px){
+#tempoShelf{overflow:auto;display:block}
+#tempoShelf .tRow{margin-bottom:6px}
+#tRows{overflow:visible}
+#review33 .actions{position:static}
+#tempoLayer.compact{place-items:center end;padding:5px 5px 66px}
+.compact #tempoEdit{max-height:calc(100dvh - 76px)}
+body.setview header,body.setview nav{padding:4px}
+}
+@media(min-width:601px) and (max-width:700px){#home{display:flex;flex-direction:column;overflow:auto}.rail,.shelf{overflow:visible}#home .logo,.foot{grid-column:1/-1}}
+
+
+#ride{position:static;transform:none;align-self:center;flex:none;margin:3px auto;border-radius:12px}
+#ride button{min-height:44px}#ride{overflow-x:auto}
+#review33 .importBody>small{display:block;margin-block:12px}
+@media(max-width:700px){body.live nav #songtitle{display:block;order:-1;flex:0 0 100%;font-size:14px;text-align:center}body.live nav{flex-wrap:wrap}#home .rail #primaryLoad{grid-column:1}#home .rail #tempoList{grid-column:1/-1}body.live .rightTools{flex-shrink:0}body.live #notearea{max-width:76vw}body.setview aside{padding:10px}body.setview li div{overflow-wrap:anywhere;min-width:0}body.setview li{padding:5px}}
+@media(max-height:500px){body.live nav #songtitle{display:none}}
 

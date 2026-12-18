@@ -149,8 +149,9 @@ const Tempo = (() => {
     if (x.tempos === undefined) x.tempos = {};
     if (x.metroPrefs === undefined) x.metroPrefs = { ...defaults };
     const p = x.metroPrefs;
+    if(p){p.boost??=false;p.normal??=85;p.emphasis??=100}
     requireValid(
-      p &&
+      p && typeof p.boost==='boolean'&&[p.normal,p.emphasis].every(v=>Number.isFinite(v)&&v>=0&&v<=100)&&
         typeof p.visual === "boolean" &&
         typeof p.accent === "boolean" &&
         ["Holz", "Ping", "Tick"].includes(p.sound) &&

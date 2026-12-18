@@ -20,17 +20,26 @@ self.addEventListener("install", (event) =>
     (async () => {
       const cache = await caches.open(cacheName);
       for (const name of Object.keys(FILES)) {
-        const response = await fetch(local(name), {
-          cache: "no-store",
-          redirect: "error",
-        });
-        await verify(name, response);
-        if (
-          /\.m?js$/.test(name) &&
-          !/(java|ecma)script/i.test(response.headers.get("content-type") || "")
-        )
-          throw Error("MIME " + name);
-        await cache.put(local(name), response);
+        const ctrl = new AbortController(),
+          timeout = setTimeout(() => ctrl.abort(), 30000);
+        try {
+          const response = await fetch(local(name), {
+            signal: ctrl.signal,
+            cache: "no-store",
+            redirect: "error",
+          });
+          await verify(name, response);
+          if (
+            /\.m?js$/.test(name) &&
+            !/(java|ecma)script/i.test(
+              response.headers.get("content-type") || "",
+            )
+          )
+            throw Error("MIME " + name);
+          await cache.put(local(name), response);
+        } finally {
+          clearTimeout(timeout);
+        }
       }
       await cache.put(local("installed"), new Response(String(Date.now())));
     })(),
@@ -57,6 +66,9 @@ self.addEventListener("message", (event) =>
       const reply = (data) => event.ports[0]?.postMessage(data);
       try {
         if (event.data === "activate") {
+          const candidate = await caches.open(cacheName);
+          for (const name of Object.keys(FILES))
+            await verify(name, await candidate.match(local(name)));
           const windows = (
             await self.clients.matchAll({
               includeUncontrolled: true,

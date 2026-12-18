@@ -1,39 +1,36 @@
-# EasyJam Stage 0.3.9
+# EasyJam Stage 0.4.0
 
-[BPM-Verwaltung, Metronom, Testbericht und iPad-Checkliste](BPM.md)
+## Schnellstart
 
-## Neu in 0.3.9
+Unter Windows mit installiertem Node.js **EasyJam starten.cmd** doppelklicken und das Fenster offen lassen. Alternativ im Projektordner `node start.cjs` ausführen und [EasyJam lokal öffnen](http://127.0.0.1:8040/). Die lokale Adresse hat einen eigenen Datenbestand. Für den Offline-Test „Offline bereit“ abwarten, dann Server beenden und neu laden. Auf dem iPad ist eine HTTPS-Adresse notwendig.
 
-[Gemeinsame BPM-Liste in iCloud verwenden](BPM-Liste.md). Die CSV bleibt außerhalb des Projekts.
+[Änderungen, Messwerte, Tests und Checkliste](Praxistest.md) · [BPM-Liste](BPM-Liste.md) · [Metronom](BPM.md) · [GitHub Desktop](GitHub.md)
 
-## Update für eure Band
+## Songs aus iCloud laden
 
-Vor dem Wechsel auf jedem iPad das persönliche JSON-Backup exportieren. Bei derselben Adresse im selben Browser-Speicherbereich verwendet 0.3.9 die Datenbank von 0.3.8 weiter. Jede Person behält ihren eigenen Stand. Die App enthält keine Songdateien, Backups oder Zugangsdaten.
+Der gemeinsame Ordner bleibt eure Quelle. **Hauptordner laden** dient sowohl zum Einrichten als auch zum Aktualisieren. Der Ordner **Protokolle für WebApp** darf direkt neben den Setordnern liegen. EasyJam liest dort **EasyJam-BPM.csv**. Andere Dateien dieses Unterordners werden beim Songimport ignoriert. Pro Ordnerbaum bitte nur eine BPM-Liste verwenden.
 
-## GitHub Pages
+| Situation | Vorgehen |
+| --- | --- |
+| Safari ab 18.4 mit funktionierendem Ordnerdialog | In EasyJam **Hauptordner laden → Ordner auswählen**. Den gemeinsamen Ordner mit allen Sets wählen. |
+| Der Dialog zeigt nur Dateien | In Split View den Hauptordner aus Dateien auf die gestrichelte Fläche in EasyJam ziehen. Das funktioniert nur, wenn das System einen lesbaren Verzeichnisbaum übergibt. |
+| Altgerät ohne Ordnerzugriff | **Hauptordner laden → Banddatei laden**. In „Protokolle für WebApp“ die gemeinsame Banddatei auswählen. |
+| Ein Song oder mehrere Dateien aus einem Set geändert | Set öffnen, **Songs hinzufügen / aktualisieren** antippen, nur diese Dateien auswählen. Kein neuer Gesamtexport erforderlich. |
+| Noch kein Set und keine Banddatei | Unter **Hauptordner laden → Ein Set aus Dateien laden** alle Songdateien eines Sets markieren und den genauen Setnamen eintragen. Für weitere Sets wiederholen. |
+| Nur die BPM-Liste geändert | **BPM-Verwaltung → BPM-Liste laden**. |
+| Bereits vorhandenes ZIP | Nur als Notfalloption unter **Einstellungen**. Das Gerät muss ZIP-Kompression unterstützen. |
 
-Für das bestehende Repository die bisherige öffentliche Adresse beibehalten. Nur einen der beiden Wege verwenden.
+Für den ersten Import mit Ordnerzugriff die Ordner lokal in Dateien laden. Bei späteren Durchläufen denselben Hauptordner auswählen. Zusätzliche Sets können in der Prüfung angehakt werden. Neue Dateinummern erkennt EasyJam am Titel. Das optionale Sortierfeld übernimmt die Dateireihenfolge für die angezeigten Sets. Es bleibt zunächst aus, damit selbst sortierte Sets erhalten bleiben. Fehlende Songs werden nicht gelöscht. Beim Umbenennen des eigentlichen Titels kann eine neue Kopie entstehen. Persönliche Ergänzungen verbleiben dann am alten Eintrag.
 
-1. **Bestehende Veröffentlichung ersetzen.** Das separate Pages-ZIP entpacken und alle enthaltenen Dateien gemeinsam dorthin hochladen, wo die bisherige index.html liegt. Keinen weiteren Versionsordner einfügen. Die ZIP-Datei selbst wird von GitHub Pages nicht entpackt.
-2. **Ganzes Projekt verwalten.** Den Inhalt dieses Projektordners ins Repository übernehmen. Unter Settings → Pages → Deploy from a branch den verwendeten Branch und /docs wählen. Der Ordner docs liegt direkt im Repository. Anleitung unter [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+### Ein gemeinsamer Stand für ältere iPads
 
-Nach der Veröffentlichung in EasyJam auf der Startseite „App-Update prüfen“ und danach „Update bereit · neu starten“ wählen. Vor dem Auftritt auf jedem iPad Version, Songs und Offline-Start prüfen.
+Ein Bandmitglied mit Ordnerzugriff lädt die aktuellen Sets vollständig, prüft die Änderungen und wählt **Einstellungen → Banddatei sichern**. Die heruntergeladene Datei **EasyJam-Band.json** in iCloud unter **Protokolle für WebApp** ablegen. Bei großen Änderungen diese Datei erneut sichern und dort ersetzen. Beim Einlesen wird sie wie ein Songordner abgeglichen. Der Import funktioniert auch ohne Internet, wenn die Datei bereits lokal verfügbar ist.
 
-## iCloud-Abgleich mit Apple Kurzbefehlen
+Die Datei enthält die aktuell in EasyJam vorhandenen Songdateien der Sets aus dem gewählten Hauptordner sowie die importierte BPM-Tabelle. Dazu gehören auch Texte, die direkt in den Chordsheets stehen, lokale Ergänzungen als Songdateien und eventuell noch vorhandene ältere Songs. Vor dem Teilen den Bestand prüfen. Persönliche Notizen, Handschrift, Tab-Blöcke, manuelle BPM, Lautstärke und sonstige App-Einstellungen werden nicht exportiert. Die Dateinummern bestimmen die angebotene Reihenfolge. Individuell verschobene Songs und nur lokal angelegte Sets sind kein Bestandteil der gemeinsamen Sortierung. Nur eine aktuelle Banddatei verwenden. Das JSON ist kein Live-Zugriff auf iCloud. Das persönliche Backup separat und privat sichern.
 
-[Einrichtung und Bedienung auf dem iPad](iPad-Kurzbefehl.md). Der Kurzbefehl wird einmalig auf dem Gerät angelegt. Über „iCloud-Abgleich“ lässt sich ein ZIP-Paket aus der Zwischenablage oder aus der Dateien-App importieren. Auch neue Setordner können separat übernommen werden. EasyJam schreibt keine Änderungen nach iCloud zurück. Die Zwischenablage wurde im Browser simuliert.
+**Technische Grenze.** [WebKit dokumentiert die Unterstützung von webkitdirectory ab Safari 18.4 auf iOS](https://webkit.org/blog/16574/). Die [Fehlermeldung zu früheren Versionen](https://bugs.webkit.org/show_bug.cgi?id=271705) beschreibt den Einzeldateidialog. EasyJam kann auf iPadOS 15.8 und 17.7 über diesen Dialog keinen vollständigen Ordner anfordern. Die installierte Web-App erhält keine zusätzlichen Dateirechte. Die Geräteerkennung ist ein Hinweis. Entscheidend sind die tatsächlich gelieferten Pfade. Auch ein geteiltes iCloud-Verzeichnis muss vom System lesbar übergeben werden. Ein einzelner Dateizugriff erteilt keine Erlaubnis für Geschwisterdateien. Es gibt keine Hintergrundsynchronisation und kein automatisches Zurückschreiben nach iCloud.
 
-## Songordner und Tabs
+## Entwicklung
 
-- Beim ersten Hauptimport sind alle unterstützten Songordner vorausgewählt. Hauptsets und Sonstiges aufklappen, um einzelne Ordner abzuwählen. Listen-PDFs werden nur auf Wunsch übernommen.
-- Für den manuellen Abgleich auf jedem iPad „Ordner abgleichen“ wählen und denselben vollständig geladenen iCloud-Hauptordner auswählen. Nur bereits verknüpfte Sets werden geprüft. Für neue Setordner „Hauptordner laden“ verwenden. Fehlende Titel bleiben erhalten. Die Zeitangabe dokumentiert die letzte bestätigte lokale Prüfung, keine Garantie für den Stand anderer Geräte. Es gibt weder Hintergrundabgleich noch ein Zurückschreiben nach iCloud.
-- Für die Tab-Zuordnung unsichere Vorschläge mit „Passt“ bestätigen, ein anderes Ziel suchen oder überspringen. Unter „Alle Ausschnitte“ können auch automatisch erkannte Treffer korrigiert werden. Erst „Zuordnung übernehmen“ schließt die Auswahl ab. Bei bestehenden Tabs kann eine weitere Entscheidung nötig sein.
-
-## Lokaler Betrieb und Entwicklung
-
-Unter Windows mit installiertem Node.js „EasyJam starten.cmd“ doppelklicken. Alternativ im Projektordner `node start.cjs` ausführen und [lokal öffnen](http://127.0.0.1:8039/). Der lokale Test hat eine andere Adresse und deshalb einen eigenen Speicher.
-
-Alle Dateien der Web-App stehen in docs. Nach jeder Änderung an der App im Projektordner `node build.cjs` ausführen und docs/sw.js gemeinsam mit den übrigen Dateien veröffentlichen. Keine nachträgliche Umwandlung der Zeilenenden. PDF.js liegt lokal mit Lizenz bei.
-
-Tests mit Node.js, Playwright 1.66, Chrome und Playwright-WebKit durchführen. `node tests/browser.cjs` erwartet den Testmaterial-Ordner neben diesem Projekt. `node tests/upgrade.cjs` benötigt daneben die originale EasyJam_Stage_0.3.8 mit docs-Unterordner. Beide verwenden temporäre lokale Server und separate Browserprofile. WebKit erhält die Dateien mit simulierten relativen Dateipfaden. Die iPad-Dateiauswahl und iCloud sind am Gerät zu prüfen.
+Die statische Website liegt unter **docs**. Nach jeder Änderung an ausgelieferten Dateien `node build.cjs` ausführen und alle Dateien inklusive **sw.js** gemeinsam übernehmen. Keine Zeilenendenkonvertierung in docs. PDF.js liegt lokal mit Lizenz bei. Der bisherige IndexedDB-Name und die Cache-Namensfamilie bleiben bestehen. Die App setzt keine Konten, externen Dienste oder Kurzbefehle voraus.
 

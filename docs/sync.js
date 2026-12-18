@@ -1,7 +1,7 @@
-// Read standard UTF-8 ZIPs from Files or Shortcuts without sending the archive anywhere.
+// Read standard UTF-8 ZIPs from Files without sending the archive anywhere.
 const StageSync = (() => {
  const MAX_ZIP=32*1024*1024, MAX_OUTPUT=64*1024*1024, MAX_ENTRIES=4096
- const invalid='Unvollständiges oder ungültiges ZIP. Bitte den Kurzbefehl erneut ausführen.'
+ const invalid='Unvollständiges oder ungültiges ZIP. Bitte den Hauptordner oder die Banddatei wählen.'
  const sizeError='Paket zu groß. Bitte den Ordner direkt abgleichen.'
  const table=Uint32Array.from({length:256},(_,i)=>{
    for(let j=0;j<8;j++) i=i&1?0xedb88320^(i>>>1):i>>>1
@@ -13,20 +13,10 @@ const StageSync = (() => {
    return (crc^-1)>>>0
  }
  function check(ok,msg=invalid){if(!ok)throw Error(msg)}
- function decode(text){
-   check(typeof text==='string'&&text.length<MAX_ZIP*1.6,sizeError)
-   const clean=text.replace(/\s+/g,'')
-   check(clean.startsWith('UEsDB')&&clean.length<=Math.ceil(MAX_ZIP/3)*4,'Kein EasyJam-ZIP gefunden. Kopiere das Ergebnis der Base64-Aktion oder wähle eine ZIP-Datei.')
-   let raw
-   try{raw=atob(clean)}catch{throw Error(invalid)}
-   const bytes=new Uint8Array(raw.length)
-   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
-   return bytes
- }
  async function inflate(data,length){
    let stream
    try{stream=new DecompressionStream('deflate-raw')}
-   catch{throw Error('ZIP-Entpacken wird hier nicht unterstützt. Nutze „Ordner abgleichen“.')}
+   catch{throw Error('ZIP-Entpacken wird hier nicht unterstützt. Nutze „Hauptordner laden“.')}
    const reader=new Blob([data]).stream().pipeThrough(stream).getReader()
    const out=new Uint8Array(length)
    let pos=0
@@ -109,16 +99,14 @@ const StageSync = (() => {
      return file
    })
    const setFiles=list.some(f=>f.webkitRelativePath.split('/').length>2)
-   if(!setFiles&&state.sets.some(s=>s.sourcePath?.startsWith(root+'/')))throw Error('Die Unterordner fehlen. Übergib den Hauptordner direkt an „Archiv erstellen“.')
+   if(!setFiles&&state.sets.some(s=>s.sourcePath?.startsWith(root+'/')))throw Error('Die Unterordner fehlen. Wähle den vollständigen Hauptordner.')
    return list
  }
  async function processPacket(input){
    return exclusive(async()=>{
     try{
      $('busy').textContent='Paket prüfen …'
-     let bytes
-     if(typeof input==='string')bytes=decode(input)
-     else{check(input.size<=MAX_ZIP,sizeError);bytes=new Uint8Array(await input.arrayBuffer())}
+     check(input.size<=MAX_ZIP,sizeError);const bytes=new Uint8Array(await input.arrayBuffer())
      const entries=await unzip(bytes)
      const files=archivePaths(entries)
      const result=await songImport(files,state.sets.length?'all':'main','sync')
@@ -126,55 +114,14 @@ const StageSync = (() => {
     }finally{$('busy').textContent='Bitte warten …'}
    })
  }
+
  function show(){
-   if(busy||blocked||!initialized)return
-   const panel=importPanel('iCloud-Abgleich')
-   panel.classList.add('syncPanel')
-   const close=()=>panel.closest('#review33')?.remove()
-   const dismiss=btn33(panel,'×',close)
-   dismiss.className='closeSync';dismiss.setAttribute('aria-label','Schließen')
-   node(panel,'p','Gemeinsame Songs auf diesem iPad aktualisieren. Deine Notizen und Tabs bleiben lokal.','syncIntro')
-   const setup=fold(panel,'Einmalig auf dem iPad einrichten')
-   const steps=node(setup,'ol')
-   for(const step of [
-    'In „Kurzbefehle“ auf + tippen. Den Kurzbefehl genau EasyJam Sync nennen.',
-    '„Ordner“ hinzufügen und den gemeinsamen iCloud-Hauptordner mit den Sets fest auswählen. Nicht „Jedes Mal fragen“ verwenden.',
-    '„Archiv erstellen“ hinzufügen. Als Eingabe den Ordner aus Schritt 2 verwenden. Format ZIP, ohne Passwort.',
-    '„Base64 codieren“ hinzufügen. Das Archiv codieren, möglichst ohne Zeilenumbrüche.',
-    '„In Zwischenablage kopieren“ hinzufügen. Den Base64-Text kopieren und „Nur lokal“ aktivieren. Wenn möglich nach wenigen Minuten ablaufen lassen.',
-    'Speichern und zu EasyJam zurückkehren. Jedes Bandmitglied wählt seinen eigenen Zugang zum geteilten Ordner.'
-   ])node(steps,'li',step)
-   const launch=node(panel,'a','1   EasyJam Sync starten','launchSync')
-   launch.href='shortcuts://run-shortcut?name=EasyJam%20Sync'
-   node(panel,'p','Nach dem Kopieren zu diesem Fenster zurückkehren.','syncHint')
-   const paste=btn33(panel,'2   Paket einfügen und prüfen',async()=>{
-    paste.disabled=true
-    try{
-     const text=await navigator.clipboard.readText()
-     if(!panel.isConnected)return
-     if(!text.trim().startsWith('UEsDB')){fallback('Kein ZIP-Text gefunden. Starte zuerst „EasyJam Sync“.');return}
-     close();await processPacket(text)
-    }catch{fallback('Gedrückt halten und „Einsetzen“ wählen.')}
-    finally{paste.disabled=false}
-   })
-   paste.id='pasteSync';paste.className='primary'
-   const manual=node(panel,'div');manual.hidden=true
-   const hint=node(manual,'p')
-   const field=node(manual,'textarea');field.placeholder='Hier den kopierten Text einsetzen';field.autocomplete='off';field.spellcheck=false
-   function fallback(msg){manual.hidden=false;hint.textContent=msg;field.focus()}
-   field.onpaste=e=>{
-    const data=e.clipboardData?.getData('text/plain')
-    if(data){e.preventDefault();close();processPacket(data)}
-   }
-   field.oninput=()=>{if(field.value.trim()){const data=field.value;field.value='';close();processPacket(data)}}
-   const alt=node(panel,'div',null,'syncAlt')
-   btn33(alt,'Manuell einsetzen',()=>fallback('Gedrückt halten und „Einsetzen“ wählen.'))
-   const file=node(panel,'input');file.type='file';file.hidden=true;file.accept='.zip,application/zip';file.id='zipSync'
-   file.onchange=()=>{const f=file.files[0];if(f){close();processPacket(f)}}
-   btn33(alt,'ZIP auswählen',()=>file.click())
-   btn33(alt,'Ordner auswählen',()=>{close();pickFolder(!!state.sets.length,!state.sets.length)})
-   node(panel,'p','Der Kurzbefehl ersetzt die Zwischenablage. EasyJam liest sie erst auf deinen Tipp. Vor dem Speichern kannst du Änderungen prüfen.','syncHint')
+ const panel=importPanel('ZIP als Notfalloption')
+ const close=()=>panel.closest('#review33')?.remove()
+ const file=node(panel,'input');file.type='file';file.hidden=true;file.accept='.zip,application/zip';file.id='zipSync'
+ file.onchange=()=>{const f=file.files[0];if(f){close();processPacket(f)}}
+ btn33(panel,'ZIP auswählen',()=>file.click())
+ btn33(panel,'Schließen',close)
  }
  return {show}
 })()
-

@@ -25,17 +25,14 @@ function zip(entries,method=8){
 module.exports=async({p,ev,click,wait,engine,root,log})=>{
  const out=process.env.STAGE_PROOFS
  const files=fs.readdirSync(root,{recursive:true}).filter(x=>fs.statSync(root+'/'+x).isFile()).map(x=>[root.split('/').pop()+'/'+x.replaceAll('\\','/'),fs.readFileSync(root+'/'+x)])
- if(process.env.STAGE_CSV)files.push([root.split("/").pop()+"/EasyJam-BPM.csv",fs.readFileSync(process.env.STAGE_CSV)])
+ if(process.env.STAGE_CSV)files.push([root.split("/").pop()+"/Protokolle für WebApp/EasyJam-BPM.csv",fs.readFileSync(process.env.STAGE_CSV)])
  const packet=zip(files)
  const rev=await ev(()=>revision)
- const open=async()=>{await click('#syncNow');await p.waitForSelector('#pasteSync')}
+ const open=async()=>{await ev(()=>$('settings').open=true);await click('#syncNow');await p.waitForSelector('#zipSync',{state:'attached'})}
  const select=buffer=>p.setInputFiles('#zipSync',{name:'Probe.zip',mimeType:'application/zip',buffer})
  const finish=async()=>{await click('#review33 .actions button');await wait(()=>!busy);await click('#review33 button')}
  await open()
- assert.equal(await p.getAttribute('.launchSync','href'),'shortcuts://run-shortcut?name=EasyJam%20Sync')
- if(out)await p.screenshot({path:out+'/'+engine+'-sync37.png'})
- await ev(text=>Object.defineProperty(navigator,'clipboard',{value:{readText:async()=>text},configurable:true}),packet.toString('base64').match(/.{1,76}/g).join('\n'))
- await click('#pasteSync')
+ await select(packet)
  await p.waitForSelector('.lead')
  if(process.env.STAGE_CSV)assert.match(await p.innerText('#review33'),/BPM-Liste/)
  log('ZIP',await p.innerText('.lead'))
@@ -44,9 +41,7 @@ module.exports=async({p,ev,click,wait,engine,root,log})=>{
  assert.equal(await ev(()=>revision),rev)
  assert.match(await p.innerText('#syncTime'),/Paketabgleich/)
  await open()
- await ev(()=>Object.defineProperty(navigator,'clipboard',{value:{readText:async()=>{throw Error('Denied')}},configurable:true}))
- await click('#pasteSync')
- await p.fill('.syncPanel textarea',zip(files.map(([f,b])=>[f.slice(f.indexOf('/')+1),b]),0).toString('base64'))
+ await select(zip(files.map(([f,b])=>[f.slice(f.indexOf('/')+1),b]),0))
  await p.waitForSelector('.lead')
  assert.match(await p.innerText('.lead'),/216 unverändert/)
  await finish()

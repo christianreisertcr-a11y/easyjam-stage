@@ -3,7 +3,7 @@ const mainSet=s=>/^(?:set\s*)?\d+/i.test(s.name.trim())
 const pinned=s=>s.pinned??mainSet(s)
 function library(other){extras=other;$('findSet').value='';renderHome();document.querySelector('.shelf').scrollTop=0}
 const icons=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M3 5h7l2 3h9v12H3z','M12 5v14M5 12h14','M3 5h7l2 3h9v12H3z M12 11v6m-3-3h6','M3 7V4h7l2 3h9v3M4 20l-2-9h20l-2 9Z','M4 19l1-5L17 2l5 5L10 19z M14 5l5 5','M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5','M4 5h16M4 10h16M4 15h16M4 20h16','M4 10a8 8 0 0 1 14-4l2 3m0-5v5h-5M20 14a8 8 0 0 1-14 4l-2-3m0 5v-5h5','M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5','M4 15v5h16v-5M12 15V3m-5 5 5-5 5 5','M4 11a8 8 0 1 1 2 7M4 5v6h6M12 7v5l3 2']
-document.querySelectorAll('.rail button:not(#update):not(#tempoList)').forEach((b,i)=>b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>'))
+document.querySelectorAll('#shelf,#other,#primaryLoad,#upload').forEach((b,i)=>b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[[0,1,3,6][i]]+'"/></svg>'))
 new MutationObserver(()=>{
  const ok=$('offlineState').textContent.includes('Offline bereit')
  $('health').textContent=ok?'Offline bereit':'Offline-Check'
@@ -23,7 +23,7 @@ function showChecked(){
  $('syncTime').title=check?.root||''
 }
 function renderHome(){
- showChecked()
+ $("hideChords").checked=!!state.hideChords;showChecked()
  const t=$('tiles'),query=$('findSet').value.trim().toLowerCase()
  t.replaceChildren()
  $('shelf').classList.toggle('selected',!extras);$('other').classList.toggle('selected',extras)
@@ -55,17 +55,19 @@ function renderHome(){
  }
  if(!extras&&state.sets.length&&!query)card('Sonstiges','ORDNER  ↗',other.length+' Sets','#9caac5',()=>library(true))
  if(!t.children.length){
- if(!state.sets.length&&!extras)t.innerHTML='<div class="empty"><i></i><h2>Dein erstes Set</h2><p>Öffne deinen Songordner oder übernimm ein EasyJam-Backup.</p><button class="primary" onclick="pickFolder(false,true)">Hauptordner laden</button><button onclick="restore.click()">Backup laden</button></div>'
+ if(!state.sets.length&&!extras)t.innerHTML='<div class="empty"><i></i><h2>Dein erstes Set</h2><p>Öffne deinen Songordner oder übernimm ein EasyJam-Backup.</p><button class="primary" onclick="Band.show()">Hauptordner laden</button><button onclick="restore.click()">Backup laden</button></div>'
  else t.textContent=query?'Kein Set gefunden.':'Hier sind noch keine weiteren Sets.'
  }
  if(extras){const b=document.createElement('button');b.textContent='‹ Meine Sets';b.onclick=()=>library(false);t.prepend(b);b.style.gridColumn='1/-1';b.style.justifySelf='start'}
 }
-let inkOn=false,typing=false,split=true,tz=1,inkRedo=[],mode='pen',color='#da3038',activeKey,undo=[],activeStroke=null
+let inkOn=false,typing=false,split=innerWidth>600,tz=1,inkRedo=[],mode='pen',color='#da3038',activeKey,undo=[],activeStroke=null
 function pageFor(k){
  state.pages??={}
  return state.pages[k]??={ink:[],height:0,z:1}
 }
+let splitChosen=false
 function toggleNotes(){
+ splitChosen=true
  split=!split
  $('divider').hidden=$('notearea').hidden=!split
  $('noteButton').setAttribute('aria-pressed',split)
@@ -73,7 +75,8 @@ function toggleNotes(){
 }
 function openPage(){
  const k=key()
- Metro.sync()
+ if(!splitChosen)split=innerWidth>600
+ Player.sync(k); Metro.sync()
  $('songtitle').textContent=song()?.name||'Kein Song'
  if(activeKey!==k){undo=[];inkRedo=[];typing=inkOn=false;activeKey=k;activeStroke=null}
  $('notes').value=state.notes[k]||''

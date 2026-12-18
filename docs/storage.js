@@ -155,12 +155,14 @@ function validate(x) {
   for (const [k, n] of Object.entries(x.notes))
     requireValid(Object.hasOwn(x.songs, k) && string(n), "Notiz");
   requireValid(Object.values(x.tabSources || {}).every(string), "Tab-Quellen");
+  requireValid(x.hideChords===undefined||typeof x.hideChords==="boolean","Akkordanzeige");
+  for(const s of Object.values(x.songs))requireValid(s.speed===undefined||Number.isFinite(s.speed)&&s.speed>=.1&&s.speed<=8,"Scrolltempo");
   Tempo.prepare(x);
   x.schema = 2;
   return x;
 }
 function lockUI(on) {
-  if(on) Metro.leave();
+  if(on){Player.stop();Metro.leave()}else $("busy").textContent="Bitte warten …";
   busy = on;
   for (const el of document.querySelectorAll(
     "body > section:not(#review33),body > main,body > header,body > nav",
@@ -177,7 +179,7 @@ function backup(snapshot = state) {
     new Blob([JSON.stringify(snapshot)], { type: "application/json" }),
   );
   a.download =
-    "EasyJam-0.3.9-" + new Date().toISOString().replaceAll(":", "-") + ".json";
+    "EasyJam-0.4.0-" + new Date().toISOString().replaceAll(":", "-") + ".json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }

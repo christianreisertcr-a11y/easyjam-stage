@@ -4,7 +4,7 @@ const fs = require("node:fs"),
 process.chdir(__dirname);
 const assets = [
   "index.html",
-  "stage.js","stage.css","desk.js","tempo.js","catalog.js","click-worklet.js","metronome.js","mapping.js","print.js",
+  "stage.js","stage.css","desk.js","tempo.js","band.js","player.js","reader.js","catalog.js","click-worklet.js","metronome.js","mapping.js","print.js",
   "storage.js",
   "imports.js","sync.js",
   "offline.js",

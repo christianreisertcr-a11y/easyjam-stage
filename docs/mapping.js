@@ -41,7 +41,7 @@ function cropBlock(canvas,top,end){
  return {type:'image',src,width:100,title:''}
 }
 async function sections(f,sets){
- const setNumber=f.name.match(/^set\s*0*(\d+)\b/i)?.[1]
+ const setNumber=(f.webkitRelativePath?.split('/').reverse().find(p=>/^set\s*\d+/i.test(p))||f.name).match(/^set\s*0*(\d+)\b/i)?.[1]
  const scoped=setNumber?sets.filter(s=>s.name.match(/^(?:set\s*)?0*(\d+)\b/i)?.[1]===setNumber):[]
  const keys=[...new Set((scoped.length===1?scoped:sets).flatMap(s=>s.ids))]
  const base=f.name.replace(/\.[^.]+$/,''),ext=f.name.split('.').pop().toLowerCase()
@@ -169,7 +169,7 @@ async function tabBulk(fs,all){
  try{rows.push(...await sections(f,sets))}finally{$('busy').textContent='Bitte warten …'}
  }
  if(!rows.length)throw Error('Keine unterstützten Tabs gefunden.')
- if(!await assign([...rows],sets))throw cancelled
+ if(rows.some(r=>!r.exact)&&!await assign([...rows],sets))throw cancelled
  const found=new Map()
  for(const r of rows){
  if(!r.k){lines.push(r.title+' – übersprungen');continue}

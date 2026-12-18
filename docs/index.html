@@ -113,6 +113,7 @@
     }
 
     body {
+      height: 100vh;
       height: 100dvh;
       display: flex;
       flex-direction: column;
@@ -535,37 +536,34 @@
       overflow-x: auto;
     }
   </style>
-  <link rel="stylesheet" href="stage.css"><body class="home"><section id="home"><div class="rail"><div class="logo"><i></i>EasyJam <em>STAGE</em></div><div class="cap">Bibliothek</div><button id="shelf" onclick="library(false)">Meine Sets</button><button id="other" onclick="library(true)">Sonstiges</button><button id="tempoList" onclick="Metro.library()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18L15 4H9L3 20ZM12 16l8-12M6 16h12"/></svg>BPM-Verwaltung</button><div class="cap">Werkzeuge</div><div id="tools">
-        <button
-          onclick="
-            newSet();
-            view('setview');
-          "
-        >
-          ＋ Neues Set</button
-        ><button onclick="pickFolder(false, false)">Ordner importieren</button
-        ><button onclick="pickFolder(false, true)">
-          Hauptordner laden</button
-        ><button onclick="openEditor()">Tab-Editor</button
-        ><button onclick="pickTabs()">Tabs importieren</button
-        ><button onclick="openEditor(true)">Tab-Übersicht</button
-        ><button onclick="pickFolder(true, false)">
-          Ordner abgleichen</button
-        ><button onclick="backup()">Backup exportieren</button
-        ><button onclick="restore.click()">Backup laden</button
-        ><button id="recover" onclick="recover()" disabled>
-          Vorherigen Stand laden</button
-        ><button id="update" onclick="checkUpdate()">App-Update prüfen</button>
-      </div>
-      <div class="foot">EasyJam Stage · 0.3.9<p id="syncTime"></p><p id="lastSave" role="status"></p></div></div><div class="shelf"><div class="bar"><span id="health">Offline-Check</span><button id="syncNow" onclick="StageSync.show()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18a4.5 4.5 0 0 1 1-9 6.5 6.5 0 0 1 12-1 5 5 0 0 1 1 10M12 12v9m-4-4 4 4 4-4"/></svg>iCloud-Abgleich</button><input id="findSet" type="search" placeholder="Sets suchen" oninput="renderHome()"></div><div class="heading"><h1 id="pageTitle">Meine Sets</h1><button class="primary" onclick="newSet();if(current())view('setview')">＋ Neues Set</button></div><div id="tiles"></div><p id="offlineState" role="status">Offline-Installation läuft …</p></div></section><header>
-      <button onclick="view('home')">‹ Sets</button><small>0.3.9</small
+  <link rel="stylesheet" href="stage.css"><body class="home"><section id="home"><div class="rail"><div class="logo"><i></i>EasyJam <em>STAGE</em></div><div class="cap">Bibliothek</div><button id="shelf" onclick="library(false)">Meine Sets</button><button id="other" onclick="library(true)">Sonstiges</button><button id="tempoList" onclick="Metro.library()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18L15 4H9L3 20ZM12 16l8-12M6 16h12"/></svg>BPM-Verwaltung</button><div class="cap">Werkzeuge</div>
+<div id="tools">
+<button id="primaryLoad" onclick="Band.show()">Hauptordner laden</button>
+<button id="upload" onclick="pickTabs()">Tab-Upload</button>
+<button onclick="openEditor()">Tab-Editor</button>
+<button onclick="openEditor(true)">Tab-Übersicht</button>
+<details id="settings"><summary onclick="document.getElementById('diag').textContent=Band.info()">Einstellungen</summary>
+<label><input id="hideChords" type="checkbox" onchange="Player.toggle(this.checked)"> Akkorde ausblenden</label>
+<button id="shareBand" onclick="Band.exportFile()">Banddatei sichern</button>
+<button onclick="document.getElementById('bandFile').click()">Banddatei laden</button>
+<button id="saveBackup" onclick="backup()">Backup exportieren</button>
+<button onclick="restore.click()">Backup laden</button>
+<button id="recover" onclick="recover()" disabled>Vorherigen Stand laden</button>
+<button id="update" onclick="checkUpdate()">App-Update prüfen</button>
+<button id="syncNow" onclick="StageSync.show()">Notfall · ZIP laden</button>
+<small id="diag"></small>
+</details>
+<input id="bandFile" type="file" hidden accept=".json,application/json">
+<input id="flatSet" type="file" hidden multiple>
+</div><div class="foot">EasyJam Stage · 0.4.0<p id="syncTime"></p><p id="lastSave" role="status"></p></div></div><div class="shelf"><div class="bar"><span id="health">Offline-Check</span><input id="findSet" type="search" placeholder="Sets suchen" oninput="renderHome()"></div><div class="heading"><h1 id="pageTitle">Meine Sets</h1><button class="primary" onclick="newSet();if(current())view('setview')">＋ Neues Set</button></div><div id="tiles"></div><p id="offlineState" role="status">Offline-Installation läuft …</p></div></section><header>
+      <button onclick="view('home')">‹ Sets</button><small>0.4.0</small
       ><select id="sets"></select
       ><button onclick="newSet()">+ Set</button
       ><button onclick="renameSet()">Umbenennen</button
       ><button onclick="deleteSet()">Set löschen</button
       ><button onclick="files.click()">
-        Dateien laden</button
-      ><button onclick="pickFolder(false, false)">Ordner importieren</button
+        Songs hinzufügen / aktualisieren</button
+      ><button onclick="Band.show()">Hauptordner laden</button
       ><button onclick="backup()">Backup</button
       ><button onclick="restore.click()">Backup laden</button
       ><input
@@ -590,7 +588,7 @@
         class="setonly"
         onclick="document.getElementById('tabpack').click()"
       >
-        Set-Tabs importieren</button
+        Tab-Upload</button
       ><button class="liveonly" onclick="view('setview')">Set</button
       ><button onclick="step(-1)">◀</button><b id="songtitle">Kein Song</b
       ><button onclick="step(1)">▶</button
@@ -598,7 +596,7 @@
       ><button onclick="zoom(0.15)">+</button
       ><button onclick="resetZoom()">100%</button
       ><button onclick="fit()">Breite</button
-      ><button id="tempoChip" class="liveonly" onclick="Metro.edit()">♩ BPM</button><button id="noteButton" onclick="toggleNotes()">Notizen</button
+      ><button class="liveonly" id="scrollOpen" onclick="Player.open()">↓ Auto</button><button id="tempoChip" class="liveonly" onclick="Metro.edit()">♩ BPM</button><button id="noteButton" onclick="toggleNotes()">Notizen</button
       ><button id="keyButton" onclick="setKey()">Key: —</button
       ><small id="status"></small>
     </nav>
@@ -617,7 +615,7 @@
               type="file"
               webkitdirectory
               multiple
-            /><input hidden id="tabpack" multiple type="file" accept=".pdf" />
+            /><input hidden id="tabpack" multiple type="file" accept=".pdf,.txt,.rtf,.jpg,.jpeg,.png" />
           </div>
           <b id="tabtitle"></b><div id="tabview"><div id="paper"><textarea id="notes" placeholder="Hier direkt schreiben …" aria-label="Persönliche Notiz" hidden></textarea><div id="parts"></div></div></div></section>
       </article>
@@ -652,8 +650,8 @@
     <div id="warning" role="alert" hidden></div>
     <div id="busy" hidden>Bitte warten …</div>
     <script src="stage.js"></script>
-    <script src="desk.js"></script><script src="mapping.js"></script><script src="print.js"></script><script src="catalog.js"></script><script src="tempo.js"></script><script src="metronome.js"></script><script src="storage.js"></script>
+    <script src="desk.js"></script><script src="mapping.js"></script><script src="print.js"></script><script src="catalog.js"></script><script src="tempo.js"></script><script src="metronome.js"></script><script src="player.js"></script><script src="reader.js"></script><script src="storage.js"></script>
     <script src="imports.js"></script>
-    <script src="sync.js"></script><script src="offline.js"></script>
+    <script src="band.js"></script><script src="sync.js"></script><script src="offline.js"></script>
   </body>
 </html>

@@ -52,6 +52,7 @@ module.exports = async ({ p, ev, wait, click, log }) => {
   await click("#review33 .actions button");
   await wait(() => !busy);
   await click("#review33 button");
+  if(process.env.STAGE_BAND&&p.context().browser().browserType().name()==="chromium"){await ev(()=>$("settings").open=true);const download=p.waitForEvent("download");await click("#shareBand");await (await download).saveAs(process.env.STAGE_BAND);await ev(()=>$("settings").open=false)}
   assert.equal(
     await ev(async () => (await loadRecord("state")).bpmTable.length),
     164,

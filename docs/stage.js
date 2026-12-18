@@ -1,3 +1,5 @@
+// Compatibility for Safari without Promise.withResolvers
+if(!Promise.withResolvers)Promise.withResolvers=function(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject}};
 const $ = (id) => document.getElementById(id),
   files = $("files"),
   folder = $("folder"),
@@ -89,8 +91,11 @@ function remove(i) {
 function read(f) {
   return new Promise((ok, no) => {
     let r = new FileReader();
+    const timer=setTimeout(()=>r.abort(),60000);
+    r.onloadend=()=>clearTimeout(timer);
+    r.onabort=()=>no(Error(f.name+" konnte nicht geladen werden. Bitte offline verfügbar machen und erneut wählen."));
     r.onload = () => ok(r.result);
-    r.onerror = no;
+    r.onerror = () => no(Error(f.name+" kann nicht gelesen werden. Bitte in Dateien vollständig laden."));
     r.readAsDataURL(f);
   });
 }
@@ -302,7 +307,7 @@ div.onpointermove = (e) => {
 };
 
 function view(v) {
-  if(v!=="live") Metro.leave();
+  if(v!=="live"){Player.stop(); Metro.leave()}
   document.body.classList.remove("home", "setview", "live");
   document.body.classList.add(v);
   if(v==="live")render();if(v==="home")renderHome();
@@ -336,17 +341,12 @@ function wrapSong(text, size) {
   let root = document.createElement("div");
   root.style.fontSize = size + "px";
   root.style.fontFamily = "monospace";
-  let lines = text.replace(/\t/g, "    ").split(/\r?\n/);
-  let chord =
-    /^(?:[A-G](?:#|b)?(?:m|maj|min|sus|add|dim|aug|[0-9+#b°ø/()-])*|N\.C\.)$/i;
-  function isChord(l) {
-    let a = l.trim().split(/\s+/);
-    return !!l.trim() && a.every((x) => chord.test(x));
-  }
+  const lines=Player.lines(text);
+  const isChord=l=>!state.hideChords&&Player.parse(l).pure;
   for (let i = 0; i < lines.length; i++) {
     let l = lines[i],
       next = lines[i + 1];
-    if (isChord(l) && next?.trim() && !isChord(next) && !/^\s*\[/.test(next)) {
+    if (isChord(l) && next?.trim() && !Player.parse(next).tokens.length && !/^\s*\[/.test(next)) {
       let row = document.createElement("div");
       row.className = "pair";
       let tokens = [...l.matchAll(/\S+/g)],
@@ -373,7 +373,7 @@ function wrapSong(text, size) {
       continue;
     }
     let p = document.createElement("pre");
-    p.textContent = l || " ";
+    Player.paint(p,l);
     if (/^\s*\[/.test(l)) p.className = "sectionline";
     else if (isChord(l)) p.style.color = "#83e5c1";
     root.append(p);
@@ -406,6 +406,7 @@ function ensureBlocks(k) {
   return state.blocks[k];
 }
 function openEditor(only = false) {
+  Player.stop();
   let sel = $("editSong");
   sel.replaceChildren(
     ...Object.keys(state.songs)
@@ -465,6 +466,7 @@ function showEditor() {
       im.src = b.src;
       im.style.width = (b.width || 100) + "%";
       d.append(im);
+      btn33(d,"Bild als Text-Tab lesen",()=>TabReader.open(im,b,k));
       let r = document.createElement("input");
       r.type = "range";
       r.min = 20;
@@ -897,21 +899,15 @@ function autoKey(x) {
     notes = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"],
     flat = { Db: "C#", Eb: "D#", Gb: "F#", Ab: "G#", Bb: "A#", H: "B" },
     ch = [];
-  for (let l of t.split("\n")) {
-    let a = l.trim().split(/\s+/);
-    if (
-      a.length &&
-      a.every((v) =>
-        /^[A-GH][#b]?(?:m|maj|min|sus|add|dim|aug|[0-9+#b/()-])*$/.test(v),
-      )
-    )
-      for (let v of a) {
-        let m = v.match(/^([A-GH][#b]?)(.*)/);
-        ch.push([
-          notes.indexOf(flat[m[1]] || m[1]),
-          /^m(?!aj)/.test(m[2]) ? 1 : 0,
-        ]);
-      }
+  const tokens=t.split("\n").flatMap(l=>Player.parse(l).tokens)
+  const german=tokens.some(m=>/^H/i.test(m.token))
+  for(const {token} of tokens){
+    const m=token.replace(/♯/g,"#").replace(/♭/g,"b").match(/^([A-H])(is|es|s|#|b)?(.*)/i)
+    if(!m)continue
+    const base=m[1].toUpperCase(),alt=/sus/i.test(token)&&m[2]==="s"?"":m[2]?.toLowerCase()
+    const offset=alt==="is"||alt==="#"?1:alt?-1:0
+    const pitch=base==="B"&&german&&!alt?10:notes.indexOf(flat[base]||base)
+    ch.push([(pitch+offset+12)%12,/^(?:-?moll|m(?!aj))/i.test(m[3])?1:0])
   }
   if (ch.length < 2) return "—";
   let scores = [];
@@ -953,12 +949,12 @@ syncNotes = function () {
   }
 };
 function pickTabs() {
-  let p = panel33("Tabs importieren");
+  let p = panel33("Tab-Upload");node(p,"p","Text, Screenshots oder PDF-Sammlungen auswählen. Eindeutige Titel werden direkt zugeordnet.");
   btn33(p, "Dateien auswählen", () => {
     p.remove();
     $("tabpack").click();
   });
-  btn33(p, "Ordner auswählen", () => {
+  if(Band.direct)btn33(p, "Ordner auswählen", () => {
     p.remove();
     $("bulkTabs").click();
   });

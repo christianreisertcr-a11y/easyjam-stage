@@ -169,7 +169,17 @@ module.exports = async ({ p, c, ev, wait, ready, click, log, engine }) => {
   });
   await beats(125);
   await click("#tStop");
-  await ev(() => view("home"));
+  if(audio){
+ await click("#tempoChip")
+ await click("#tempoEdit details:last-child summary")
+ await click("#tBoost")
+ await click("#tTest")
+ await beats(120)
+ await wait(()=>$("tStop").hidden)
+ assert.equal(await p.isVisible("#tAlert"),false)
+ log("8-click test PASS")
+ }
+ await ev(()=>view("home"));
   await click("#tempoList");
   await click("#tRows button");
   await click("#tLinks summary");

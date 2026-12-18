@@ -23,11 +23,11 @@ const Metro = (() => {
  <div class="tRow"><button id="tFind">Lokal suchen</button><button id="tSave" class="primary">Bestätigen & speichern</button></div><small id="tResult" role="status"></small>
  </details>
  <details><summary>Klick & Songwechsel</summary>
- <label>Lautstärke<input id="tVolume" type="range" min="0" max="100"></label>
+ <label><input id="tBoost" type="checkbox"> Bühnenpegel · zuerst leise einstellen</label><label>Betont<input id="tEmphasis" type="range" min="0" max="100"></label><label>Normal<input id="tNormal" type="range" min="0" max="100"></label><label>Lautstärke<input id="tVolume" type="range" min="0" max="100"></label>
  <div class="tRow"><label><input id="tVisual" type="checkbox"> Nur visuell</label><label><input id="tAccent" type="checkbox"> Eins akzentuieren</label></div>
  <div class="tRow"><label>Klang<select id="tSound"><option>Holz</option><option>Ping</option><option>Tick</option></select></label>
  <label>Pro Beat<select id="tDivision"><option value="1">1 Klick</option><option value="2">2 Klicks</option><option value="3">3 Klicks</option><option value="4">4 Klicks</option></select></label></div>
- <label>Vorzähler<select id="tCount"><option value="0">Aus</option><option value="1">1 Takt</option><option value="2">2 Takte</option></select></label>
+ <button id="tTest">Pegeltest · 8 Schläge</button><label>Vorzähler<select id="tCount"><option value="0">Aus</option><option value="1">1 Takt</option><option value="2">2 Takte</option></select></label>
  <label>Songwechsel<select id="tChange"><option value="stop">Stoppen</option><option value="next">Neues Songtempo</option><option value="hold">Tempo halten</option></select></label>
  </details></div></div>`;
   const panic = document.createElement("button");
@@ -76,7 +76,7 @@ const Metro = (() => {
   }
   function update() {
     if (!Tempo.valid(tempo)) return;
-    session?.node?.port.postMessage(config());
+    if (!session?.test) session?.node?.port.postMessage(config());
     display();
   }
   function stop(reason) {
@@ -172,9 +172,9 @@ const Metro = (() => {
     requestAnimationFrame(frame);
     keepAwake(s);
   }
-  async function start() {
-    if (session || !live() || !Tempo.valid(tempo)) return;
-    const s = (session = {});
+  async function start(test = false) {
+    if (session || !live() || (!test && !Tempo.valid(tempo))) return;
+    const s = (session = { test });
     panic.textContent = "■ Stopp · Start …";
     alertBox.hidden = true;
     display();
@@ -214,11 +214,25 @@ const Metro = (() => {
         numberOfInputs: 0,
         numberOfOutputs: 1,
         outputChannelCount: [1],
-        processorOptions: config(),
+        processorOptions: test
+          ? {
+              ...prefs(),
+              bpm: 120,
+              beats: 4,
+              count: 0,
+              division: 1,
+              test: true,
+            }
+          : config(),
       }));
       s.gain = ctx.createGain();
       s.gain.gain.value = 0;
-      node.port.onmessage = (e) => pulse(s, e.data);
+      node.port.onmessage = (e) => {
+        if (session === s) {
+          if (e.data.end) stop();
+          else pulse(s, e.data);
+        }
+      };
       node.onprocessorerror = () => {
         if (session === s) stop("Klick unterbrochen");
       };
@@ -256,7 +270,7 @@ const Metro = (() => {
     close();
     activeSong = k;
     activeRecord = r;
-    if (!r || prefs().change === "stop") stop();
+    if (session?.test || !r || prefs().change === "stop") stop();
     if (!session || prefs().change !== "hold") {
       tempo = r?.live || r?.bpm || null;
       meter = r?.meter || "4/4";
@@ -505,6 +519,7 @@ const Metro = (() => {
     $("tBase").value = r.bpm || "";
     $("tLive").value = r.live || "";
     $("tMeter").value = fromLibrary ? r.meter : meter;
+    $("tTest").hidden = fromLibrary;
     $("tStart").hidden = fromLibrary;
     $("tempoEdit").querySelector("details:last-child").open = false;
     $("tSong").open = fromLibrary;
@@ -537,6 +552,9 @@ const Metro = (() => {
     }
   }
   const options = {
+    Boost: "boost",
+    Normal: "normal",
+    Emphasis: "emphasis",
     Volume: "volume",
     Visual: "visual",
     Accent: "accent",
@@ -548,6 +566,11 @@ const Metro = (() => {
   for (const [id, field] of Object.entries(options)) {
     const el = $("t" + id);
     el.oninput = () => {
+      if (
+        (field === "boost" || (session?.test && field !== "volume")) &&
+        session
+      )
+        stop();
       prefs()[field] =
         el.type === "checkbox"
           ? el.checked
@@ -649,6 +672,11 @@ const Metro = (() => {
   ])
     on(id, () => choose((+$("tValue").value || tempo || 100) + d));
   $("tValue").onchange = () => choose(+$("tValue").value);
+  on("tTest", () => {
+    if (session) return stop();
+    if (prefs().visual) return alert("Nur visuell ausschalten.");
+    start(true);
+  });
   on("tStart", () => {
     if (session) return stop();
     if (!Tempo.valid(+$("tValue").value)) {

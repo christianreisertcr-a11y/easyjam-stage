@@ -12230,7 +12230,8 @@ class PDFWorker {
   static #fakeWorkerId = 0;
   static #isWorkerDisabled = false;
   static #workerPorts;
-  static {
+  // EasyJam: equivalent initialization for Safari 15 without static blocks.
+  static _easyJamSetup = (()=>{
     if (isNodeJS) {
       this.#isWorkerDisabled = true;
       GlobalWorkerOptions.workerSrc ||= "./pdf.worker.mjs";
@@ -12254,7 +12255,7 @@ class PDFWorker {
         type: "text/javascript"
       }));
     };
-  }
+  })();
   constructor({
     name = null,
     port = null,

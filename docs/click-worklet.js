@@ -8,6 +8,7 @@ class StageClick extends AudioWorkletProcessor {
     this.beat = 0;
     this.sub = 0;
     this.age = Infinity;
+    this.remaining = this.config.test ? 8 : Infinity;
     this.port.onmessage = ({ data }) => {
       if (data.stop) this.done = true;
       else this.pending = data;
@@ -24,14 +25,28 @@ class StageClick extends AudioWorkletProcessor {
     }
     const { division, beats, bpm, accent, sound } = this.config;
     const strong = this.sub === 0 && this.beat === 0 && accent;
-    this.level = this.sub ? 0.23 : strong ? 0.85 : 0.56;
-    this.freq =
-      (sound === "Holz" ? 830 : sound === "Ping" ? 1400 : 2300) *
-      (strong ? 1.45 : 1);
-    this.length =
-      sampleRate *
-      (sound === "Holz" ? 0.036 : sound === "Ping" ? 0.064 : 0.016);
+    const { boost, normal = 85, emphasis = 100 } = this.config;
+    const base = strong ? emphasis / 100 : normal / 85;
+    this.level = boost
+      ? ((0.92 * (strong ? emphasis : normal)) / 100) * (this.sub ? 0.5 : 1)
+      : Math.min(0.9, (this.sub ? 0.23 : strong ? 0.85 : 0.56) * base);
+    if (boost) {
+      this.freq =
+        (sound === "Holz" ? 910 : sound === "Ping" ? 1350 : 2050) *
+        (strong ? 1.32 : 1);
+      this.length =
+        sampleRate *
+        (sound === "Holz" ? 0.042 : sound === "Ping" ? 0.048 : 0.027);
+    } else {
+      this.freq =
+        (sound === "Holz" ? 830 : sound === "Ping" ? 1400 : 2300) *
+        (strong ? 1.45 : 1);
+      this.length =
+        sampleRate *
+        (sound === "Holz" ? 0.036 : sound === "Ping" ? 0.064 : 0.016);
+    }
     this.age = 0;
+    if (this.config.test) this.remaining--;
     if (this.sub === 0) {
       this.port.postMessage({
         beat: this.beat + 1,
@@ -51,7 +66,13 @@ class StageClick extends AudioWorkletProcessor {
     if (this.done) return false;
     const out = outputs[0][0];
     for (let i = 0; i < out.length; i++) {
-      if (currentFrame + i >= this.next) this.tick();
+      if (currentFrame + i >= this.next) {
+        if (!this.remaining) {
+          this.port.postMessage({ end: true });
+          return false;
+        }
+        this.tick();
+      }
       if (this.age < this.length) {
         const t = this.age++ / sampleRate;
         const phase = 2 * Math.PI * this.freq * t;
@@ -63,8 +84,11 @@ class StageClick extends AudioWorkletProcessor {
           this.level *
           wave *
           Math.min(1, t * 1200) *
-          Math.exp((-8 * this.age) / this.length) *
-          (1 - this.age / this.length);
+          (this.config.boost
+            ? Math.min(1, (this.length - this.age) / (sampleRate * 0.012)) *
+              Math.exp((-1.35 * this.age) / this.length)
+            : Math.exp((-8 * this.age) / this.length) *
+              (1 - this.age / this.length));
       }
     }
     return true;

@@ -57,7 +57,7 @@ async function checkOffline() {
     if (!controller) throw Error("Installation noch nicht aktiv");
     const { release } = await workerRequest(controller, "verify");
     await loadRecord("revision");
-    await pdfProbe();
+    try{await pdfProbe()}catch{offlineText("App und Daten offline geprüft · PDF-Import auf diesem Gerät nicht bestätigt");return}
     offlineText(
       "Offline bereit ✓ · App-Dateien, Speicher und PDF geprüft · " +
         release.slice(0, 8),
@@ -131,6 +131,7 @@ async function startOffline() {
     if (navigator.serviceWorker.controller) await checkOffline();
     else offlineText("Offline-Installation läuft …");
   } catch (e) {
+    if(navigator.serviceWorker?.controller){await checkOffline();return}
     offlineText("Offline nicht bereit · " + e.message);
   }
 }
