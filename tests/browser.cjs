@@ -97,10 +97,11 @@ server.listen(0, "127.0.0.1", async () => {
       await ready();
       assert.equal(await p.textContent("#update"), "App-Update prüfen");
       log(b.version(), await p.innerText("#offlineState"));
+      if(process.env.STAGE_BAND){await require("./band.cjs")({p,c,ev,click,wait,ready,engine,log});assert.deepEqual(errors,[]);continue}
       if(process.env.STAGE_PRACTICE){await require("./practice.cjs")({p,c,ev,click,wait,ready,engine,log});assert.deepEqual(errors,[]);continue}
       if(process.env.STAGE_TEMPO){await require("./tempo.cjs")({p,c,ev,wait,ready,click,log,engine});assert.deepEqual(errors,[]);assert.deepEqual(external,[]);continue} 
       async function folder(main) {
-        await click("#primaryLoad");await p.locator("#review33 button").filter({hasText:/Ordner aus|Ordneraus/}).first().click();
+        await click("#primaryLoad");
         if (engine === "chromium") await p.setInputFiles("#folder", root);
         else
           await ev(
@@ -149,6 +150,23 @@ server.listen(0, "127.0.0.1", async () => {
       const count = await ev(() => Object.keys(state.songs).length);
       assert.equal(count, 216);
       if(process.env.STAGE_CSV)await require("./catalog.cjs")({p,ev,wait,click,log});
+      if(process.env.STAGE_ROUNDTRIP){
+        if(process.env.STAGE_PROOFS)await p.screenshot({path:process.env.STAGE_PROOFS+'/'+engine+'-library.png'})
+        const dl=p.waitForEvent('download')
+        await click('#shareBand')
+        const buffer=fs.readFileSync(await (await dl).path())
+        const snap=()=>state.sets.map(s=>[s.name,s.ids.map(k=>[state.songs[k].name,state.songs[k].data.length,state.tempos[state.songs[k].tempoId].bpm])])
+        const second=await b.newPage()
+        await second.goto(url)
+        await second.waitForFunction(()=>initialized&&$('offlineState').textContent.includes('Offline bereit'))
+        await second.setInputFiles('#bandFile',{name:'Probe.json',mimeType:'application/json',buffer})
+        await second.click('#review33 .actions button')
+        await second.waitForFunction(()=>!busy&&state.sets.length===22)
+        assert.deepEqual(await second.evaluate(snap),await ev(snap))
+        log('216 songs JSON roundtrip PASS',buffer.length)
+        await second.close()
+        continue
+      }
       await ev(async () => {
         move(0, 1);
         await queue;
@@ -207,18 +225,9 @@ server.listen(0, "127.0.0.1", async () => {
       );
       await p.waitForSelector(".mapRow",{timeout:45000})
 
-      log('Zuordnung',await p.innerText('.lead'))
-      assert.match(await p.innerText('.lead'),/3 zu prüfen/)
-      if(process.env.STAGE_PROOFS)await p.screenshot({path:process.env.STAGE_PROOFS+'/'+engine+'-map.png'})
-      await click('.decide button:nth-child(2)')
-      await p.fill('.mapGrid input','Set 4 Gonna')
-      await click('.matches button')
-      await click('.decide .primary')
-      await click('.decide .primary')
-      await click('.tabQueue summary')
-      await p.fill('details input[type=search]','Cordula')
-      await click('.summaryList button')
-      await click('.decide .primary')
+      assert.match(await p.innerText('.lead'),/42 zugeordnet · 3 zu prüfen/)
+      while(await p.locator('.mapRow button').count())await click('.mapRow button');
+      if(await p.getByText('Alle übrigen überspringen').isEnabled())await p.getByText('Alle übrigen überspringen').click();
       await click('#review33 .actions button')
       await wait(() => !busy);
       await click("#review33 button");
@@ -238,6 +247,8 @@ server.listen(0, "127.0.0.1", async () => {
         ),
         "Tabs fehlen",
       );
+      const cordula=await ev(async()=>{let k=Object.keys(state.songs).find(k=>/cordula/i.test(state.songs[k].name));return Promise.all(blocksFor(k).map(async b=>{const im=new Image();im.src=b.src;await im.decode();return TabReader.scan(im)}))});
+      assert.deepEqual(cordula[0].split("\n").map(l=>l[0]),["e","B","G"]);log("Cordula OCR 3 rows PASS")
       assert.deepEqual(await ev(()=>state.sets.slice(0,6).map(s=>s.ids.filter(k=>blocksFor(k).length).length)),[4,7,8,8,7,11]);
       const download = p.waitForEvent("download");
       await ev(()=>$("settings").open=true);await click("#saveBackup");

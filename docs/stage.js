@@ -269,6 +269,7 @@ function renderSheet(){let x=song();
     sh.textContent = "Importiere eure Songdateien.";
     return;
   }
+
   let z = state.zoom[key()] || 1;
   if (["txt", "rtf"].includes(x.ext)) {
     let pre = x.ext === "rtf" ? rtf(x.text) : document.createElement("pre");
@@ -294,6 +295,7 @@ function renderSheet(){let x=song();
     im.style.width = 100 * z + "%";
     sh.append(im);
   }
+  if([15,30,50].includes(x.leadSpace)&&x.ext!=="pdf")sh.firstElementChild.style.marginTop=Math.round(sh.clientHeight*x.leadSpace/100)+"px";
 }
 let div = $("divider");
 div.onpointerdown = (e) => {
@@ -381,12 +383,13 @@ function wrapSong(text, size) {
   return root;
 }
 function blocksFor(k) {
-  return state.blocks?.[k] || [];
+  return state.blocks?.[tabKey(k)] || [];
 }
 function editKey() {
   return $("editSong").value;
 }
 function ensureBlocks(k) {
+  k=tabKey(k);
   state.blocks ??= {};
   if (!state.blocks[k]) {
     let a = state.tabs?.[k],
@@ -449,6 +452,7 @@ function showEditor() {
   let a = ensureBlocks(k),
     v = $("editBlocks");
   v.replaceChildren();
+  linkControl(v,k);
   a.forEach((b, i) => {
     let d = document.createElement("div");
     d.className = "block";
@@ -629,7 +633,7 @@ function takeCrop() {
 }
 let refreshAll = false,
   editorScroll = [0, 0];
-function hasNotes(k){return !!(state.notes[k]?.trim()||state.blocks?.[k]?.length||state.tabs?.[k]||state.pages?.[k]?.ink?.length)}
+function hasNotes(k){return !!(state.notes[k]?.trim()||blocksFor(k).length||state.tabs?.[tabKey(k)]||state.pages?.[k]?.ink?.length)}
 function syncNotes() {
   let k = key(),
     yes = hasNotes(k);
@@ -661,11 +665,11 @@ function gridEditor(b) {
     future = [];
   let lines = b.text.split("\n"),
     m = lines.map((l) => l.match(/^\s*[eEBGDA]\s*\|([\d\- ]+)\|?\s*$/));
-  if (lines.length !== 6 || m.some((x) => !x)) {
+  if (lines.length > 6 || m.some((x) => !x)) {
     root.textContent = "Freitext-Tab: unten bearbeiten.";
     return root;
   }
-  let cells = b.gridCells
+  let cells = b.gridCells?.length===lines.length
     ? structuredClone(b.gridCells)
     : m.map((x) => {
         let a = [];
@@ -687,7 +691,7 @@ function gridEditor(b) {
       for (let j = 0; j < len; j++) a[j] ??= "";
     });
     b.gridCells = structuredClone(cells);
-    let labels = ["e", "B", "G", "D", "A", "E"];
+    let labels=lines.map(l=>l.trim()[0]);
     b.text = cells
       .map(
         (a, i) =>
@@ -718,9 +722,9 @@ function gridEditor(b) {
   }
   function draw() {
     grid.replaceChildren();
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < cells.length; i++) {
       let label = document.createElement("span");
-      label.textContent = "eBGDAE"[i];
+      label.textContent = lines[i].trim()[0];
       grid.append(label);
       for (let j = page * 16; j < page * 16 + 16; j++) {
         let x = document.createElement("button");
@@ -765,7 +769,7 @@ function gridEditor(b) {
     draw();
   });
   button("↓", () => {
-    r = Math.min(5, r + 1);
+    r = Math.min(cells.length-1, r + 1);
     draw();
   });
   button("+ Spalte", () =>

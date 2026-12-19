@@ -538,25 +538,27 @@
   </style>
   <link rel="stylesheet" href="stage.css"><body class="home"><section id="home"><div class="rail"><div class="logo"><i></i>EasyJam <em>STAGE</em></div><div class="cap">Bibliothek</div><button id="shelf" onclick="library(false)">Meine Sets</button><button id="other" onclick="library(true)">Sonstiges</button><button id="tempoList" onclick="Metro.library()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18L15 4H9L3 20ZM12 16l8-12M6 16h12"/></svg>BPM-Verwaltung</button><div class="cap">Werkzeuge</div>
 <div id="tools">
-<button id="primaryLoad" onclick="Band.show()">Hauptordner laden</button>
+<button id="primaryLoad" onclick="Band.show()">Hauptordner laden<small>ab iOS / iPadOS 18.4</small></button>
+<button id="loadBand" onclick="document.getElementById('bandFile').click()">Importdatei laden<small>auch für ältere iOS-Versionen</small></button>
+<button id="shareBand" onclick="Band.exportFile()">Importdatei speichern</button>
 <button id="upload" onclick="pickTabs()">Tab-Upload</button>
 <button onclick="openEditor()">Tab-Editor</button>
 <button onclick="openEditor(true)">Tab-Übersicht</button>
 <details id="settings"><summary onclick="document.getElementById('diag').textContent=Band.info()">Einstellungen</summary>
 <label><input id="hideChords" type="checkbox" onchange="Player.toggle(this.checked)"> Akkorde ausblenden</label>
-<button id="shareBand" onclick="Band.exportFile()">Banddatei sichern</button>
-<button onclick="document.getElementById('bandFile').click()">Banddatei laden</button>
+<button id="allNotes" onclick="exportTabs(false,true,true)">Notizen als PDF speichern</button>
 <button id="saveBackup" onclick="backup()">Backup exportieren</button>
 <button onclick="restore.click()">Backup laden</button>
+<button onclick="cleanTabs()">Doppelte Tabs prüfen</button>
 <button id="recover" onclick="recover()" disabled>Vorherigen Stand laden</button>
 <button id="update" onclick="checkUpdate()">App-Update prüfen</button>
-<button id="syncNow" onclick="StageSync.show()">Notfall · ZIP laden</button>
+
 <small id="diag"></small>
 </details>
-<input id="bandFile" type="file" hidden accept=".json,application/json">
-<input id="flatSet" type="file" hidden multiple>
-</div><div class="foot">EasyJam Stage · 0.4.0<p id="syncTime"></p><p id="lastSave" role="status"></p></div></div><div class="shelf"><div class="bar"><span id="health">Offline-Check</span><input id="findSet" type="search" placeholder="Sets suchen" oninput="renderHome()"></div><div class="heading"><h1 id="pageTitle">Meine Sets</h1><button class="primary" onclick="newSet();if(current())view('setview')">＋ Neues Set</button></div><div id="tiles"></div><p id="offlineState" role="status">Offline-Installation läuft …</p></div></section><header>
-      <button onclick="view('home')">‹ Sets</button><small>0.4.0</small
+<input id="bandFile" multiple type="file" hidden accept=".json,application/json,.zip,application/zip">
+
+</div><div class="foot">EasyJam Stage · 0.4.1<p id="syncTime"></p><p id="lastSave" role="status"></p></div></div><div class="shelf"><div class="bar"><span id="health">Offline-Check</span><input id="findSet" type="search" placeholder="Sets suchen" oninput="renderHome()"></div><div class="heading"><h1 id="pageTitle">Meine Sets</h1><button class="primary" onclick="newSet();if(current())view('setview')">＋ Neues Set</button></div><div id="tiles"></div><p id="offlineState" role="status">Offline-Installation läuft …</p></div></section><header>
+      <button onclick="view('home')">‹ Sets</button><small>0.4.1</small
       ><select id="sets"></select
       ><button onclick="newSet()">+ Set</button
       ><button onclick="renameSet()">Umbenennen</button
@@ -583,7 +585,7 @@
       <button class="liveonly" onclick="view('home')">⌂</button
       ><button class="setonly primary" onclick="view('live')">▶ Live starten</button
       ><button class="setonly" onclick="openEditor()">Tabs bearbeiten</button
-      ><button class="setonly" onclick="exportTabs()">Tabs als PDF</button
+      ><button class="setonly" onclick="exportTabs()">Tabs &amp; Notizen als PDF</button
       ><button
         class="setonly"
         onclick="document.getElementById('tabpack').click()"

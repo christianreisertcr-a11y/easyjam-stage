@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title EasyJam Stage 0.4.0
+title EasyJam Stage 0.4.1
 cd /d "%~dp0"
 set "NODE=node.exe"
 if exist "%ProgramFiles%\nodejs\node.exe" set "NODE=%ProgramFiles%\nodejs\node.exe"

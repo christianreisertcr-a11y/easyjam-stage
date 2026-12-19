@@ -1,7 +1,7 @@
 // Read standard UTF-8 ZIPs from Files without sending the archive anywhere.
 const StageSync = (() => {
  const MAX_ZIP=32*1024*1024, MAX_OUTPUT=64*1024*1024, MAX_ENTRIES=4096
- const invalid='Unvollständiges oder ungültiges ZIP. Bitte den Hauptordner oder die Banddatei wählen.'
+ const invalid='Unvollständiges oder ungültiges ZIP. Bitte den Hauptordner oder die Importdatei wählen.'
  const sizeError='Paket zu groß. Bitte den Ordner direkt abgleichen.'
  const table=Uint32Array.from({length:256},(_,i)=>{
    for(let j=0;j<8;j++) i=i&1?0xedb88320^(i>>>1):i>>>1
@@ -115,13 +115,5 @@ const StageSync = (() => {
    })
  }
 
- function show(){
- const panel=importPanel('ZIP als Notfalloption')
- const close=()=>panel.closest('#review33')?.remove()
- const file=node(panel,'input');file.type='file';file.hidden=true;file.accept='.zip,application/zip';file.id='zipSync'
- file.onchange=()=>{const f=file.files[0];if(f){close();processPacket(f)}}
- btn33(panel,'ZIP auswählen',()=>file.click())
- btn33(panel,'Schließen',close)
- }
- return {show}
+ return {processPacket}
 })()

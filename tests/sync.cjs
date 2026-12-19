@@ -28,8 +28,8 @@ module.exports=async({p,ev,click,wait,engine,root,log})=>{
  if(process.env.STAGE_CSV)files.push([root.split("/").pop()+"/Protokolle für WebApp/EasyJam-BPM.csv",fs.readFileSync(process.env.STAGE_CSV)])
  const packet=zip(files)
  const rev=await ev(()=>revision)
- const open=async()=>{await ev(()=>$('settings').open=true);await click('#syncNow');await p.waitForSelector('#zipSync',{state:'attached'})}
- const select=buffer=>p.setInputFiles('#zipSync',{name:'Probe.zip',mimeType:'application/zip',buffer})
+ const open=async()=>{await ev(()=>$('settings').open=true)}
+ const select=buffer=>p.setInputFiles('#bandFile',{name:'Probe.zip',mimeType:'application/zip',buffer})
  const finish=async()=>{await click('#review33 .actions button');await wait(()=>!busy);await click('#review33 button')}
  await open()
  await select(packet)

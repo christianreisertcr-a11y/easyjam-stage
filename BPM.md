@@ -1,4 +1,4 @@
-# EasyJam Stage 0.4.0 · Tempo und Live-Klick
+# EasyJam Stage 0.4.1 · Tempo und Live-Klick
 
 ## In fünf Minuten ausprobieren
 
@@ -31,7 +31,7 @@ Für Achtel bei 6/8 oder 12/8 **3 Klicks** pro Beat wählen. Alle Unterteilungen
 
 ## Gemeinsame Songdateien und lokale Recherche
 
-Euer iCloud-Ablauf bleibt gleich. Um ein Tempo weiterzugeben, eine eigene Zeile wie **BPM: 124** ins geteilte TXT- oder RTF-Chordsheet schreiben, auf die iCloud-Aktualisierung warten und auf jedem iPad wie bisher abgleichen. Dateinamen möglichst unverändert lassen. Umbenennungen können beim Ordnerabgleich als zusätzliche Dateien erscheinen. Eingaben in EasyJam und persönliche Einstellungen bleiben auf dem jeweiligen Gerät. Keine Konten, Cloud-Schreibzugriffe oder automatische Geräte-Synchronisierung.
+Euer iCloud-Ablauf bleibt gleich. Um ein Tempo weiterzugeben, eine eigene Zeile wie **BPM: 124** ins geteilte TXT- oder RTF-Chordsheet schreiben, auf die iCloud-Aktualisierung warten und auf jedem iPad wie bisher abgleichen. Dateinamen möglichst unverändert lassen. Umbenennungen können beim Ordnerabgleich als zusätzliche Dateien erscheinen. Über „Importdatei speichern“ werden auch eingetragene Tempi und Songteile exportiert. Bei der Übernahme sind BPM optional. Persönliche Einstellungen bleiben lokal. Keine Konten, Cloud-Schreibzugriffe oder automatische Geräte-Synchronisierung.
 
 - Beim Einlesen sucht EasyJam nach expliziten Angaben wie **124 BPM**, **Tempo: 124** oder **♩ = 124**. Auch Dateinamen gehen ein. Für PDFs und Bilder wird nur der Name geprüft. Keine Audioanalyse, Texterkennung im Bild oder Suche im Netz.
 - **Automatisch** kennzeichnet einen einzelnen lokalen Hinweis. Er kann bereits euer Arrangement beschreiben. Er ist kein Nachweis für das Tempo einer bestimmten Studioaufnahme. Bei mehreren Werten, gekennzeichneten Medleys, Hitmixen und besonderen Fassungen bleiben Vorschläge zur Auswahl offen. Ohne Hinweis bleibt das Feld leer.

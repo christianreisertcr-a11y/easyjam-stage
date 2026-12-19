@@ -164,10 +164,45 @@ const TabReader = (() => {
         const col = Math.max(line.length, Math.round((g.x - origin) / pitch));
         if (col > 260) break;
         while (line.length < col) line.push(" ");
-        line.push(identify(g, i === 0));
+        const label = i === 0 && boxes[1]?.ratio < 0.18;
+        const ch = identify(g, i === 0);
+        line.push(label && !/[eEBGDA]/.test(ch) ? "?" : ch);
       }
       result.push(line.join(""));
       await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    // A wrapped tab can contain multiple systems of the same strings.
+    // Require two confirmed labels and consistent separators before joining.
+    for (let n = 2; n <= 6; n++) {
+      if (result.length <= n || result.length % n) continue;
+      const first = result.slice(0, n);
+      if (
+        !first.every((l) => /^[eEBGDA]\|/.test(l)) ||
+        new Set(first.map((l) => l[0])).size !== n
+      )
+        continue;
+      const merged = first.slice();
+      let valid = true;
+      for (let j = n; j < result.length; j += n) {
+        const more = result.slice(j, j + n);
+        if (
+          more.filter((l, i) => l[0] === first[i][0]).length < 2 ||
+          more.some(
+            (l, i) => l[1] !== "|" || (l[0] !== "?" && l[0] !== first[i][0]),
+          )
+        ) {
+          valid = false;
+          break;
+        }
+        const width = Math.max(...merged.map((l) => l.length));
+        more.forEach(
+          (l, i) =>
+            (merged[i] =
+              merged[i].padEnd(width) +
+              l.slice(merged[i].endsWith("|") ? 2 : 1)),
+        );
+      }
+      if (valid) return merged.join("\n");
     }
     return result.join("\n");
   }

@@ -15,6 +15,30 @@ const Player = (() => {
       const token = m[0]
         .replace(/^[[(]+|[\],.]+$/g, "")
         .replace(/\)$/, (s) => (m[0].slice(1).includes("(") ? s : ""));
+      const pieces = token.split(/(?=[A-H])/);
+      if (
+        token === m[0] &&
+        !token.includes("/") &&
+        pieces.length > 1 &&
+        pieces.every((t) =>
+          /^[A-H](?:is|es|b|#|♭|♯)?(?:m|maj|min|sus|add|dim|aug)?\d*$/.test(t),
+        ) &&
+        (l.split(/[\s|]+/).filter((t) => t && re.test(t)).length >= 2 ||
+          (l.trim() === token && /m|\d/.test(token)))
+      ) {
+        let start = m.index;
+        for (const piece of pieces) {
+          found.push({
+            start,
+            end: start + piece.length,
+            raw: piece,
+            token: piece,
+            joined: true,
+          });
+          start += piece.length;
+        }
+        continue;
+      }
       if (
         token &&
         re.test(token) &&
@@ -88,7 +112,7 @@ const Player = (() => {
     }
     let i = 0;
     for (const m of tokens) {
-      p.append(l.slice(i, m.start));
+      p.append(m.joined && i === m.start && i > 0 ? " " : l.slice(i, m.start));
       const b = document.createElement("span");
       b.style.color = "#83e5c1";
       b.textContent = m.raw;
@@ -103,6 +127,21 @@ const Player = (() => {
   bar.innerHTML =
     '<button id="slower" aria-label="Langsamer">−</button><button id="rideRun">Start</button><button id="faster" aria-label="Schneller">+</button><button id="rideChords">Akkorde</button><button id="rideHide" aria-label="Leiste schließen">×</button>';
   document.querySelector("nav").after(bar);
+  for (const id of ["rideRun", "rideChords"]) {
+    $(id).classList.add("liveonly");
+    $("scrollOpen").before($(id));
+  }
+  $("rideHide").insertAdjacentHTML(
+    "beforebegin",
+    '<label>Vorlauf <select id="leadSpace"><option value="0">Aus</option><option value="15">15 %</option><option value="30">30 %</option><option value="50">50 %</option></select></label>',
+  );
+  $("leadSpace").onchange = () => {
+    if (!song()) return;
+    song().leadSpace = Number($("leadSpace").value);
+    renderSheet();
+    sc.scrollTop = 0;
+    persist();
+  };
   let frame,
     active,
     prev = 0,
@@ -116,13 +155,14 @@ const Player = (() => {
     return r?.live || r?.bpm;
   };
   function draw() {
-    $("scrollOpen").textContent = frame ? "Ⅱ Auto" : "↓ Auto";
-    $("scrollOpen").classList.toggle("running", !!frame);
-    $("rideRun").textContent =
-      (frame ? "Pause" : sc.scrollTop ? "Weiter" : "Start") +
-      " · " +
-      Math.round(rate() * 100) +
-      "%";
+    $("scrollOpen").textContent = Math.round(rate() * 100) + " %";
+    $("scrollOpen").title = "Scrolltempo und Vorlauf";
+    $("leadSpace").value = String(song()?.leadSpace || 0);
+    $("rideRun").textContent = frame ? "Ⅱ" : "▶";
+    $("rideRun").setAttribute(
+      "aria-label",
+      frame ? "Scrollen pausieren" : "Scrollen starten",
+    );
     $("rideChords").textContent = state.hideChords ? "Akkorde +" : "Akkorde −";
     $("rideChords").title = state.hideChords
       ? "Akkorde zeigen"
@@ -174,7 +214,6 @@ const Player = (() => {
     persist();
   }
   function open() {
-    if (frame && bar.hidden) pause();
     bar.hidden = !bar.hidden;
     draw();
   }

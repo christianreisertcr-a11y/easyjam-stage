@@ -119,7 +119,7 @@ async function songImport(list, mode, via) {
     changed = 0,
     acceptAll = false,
     sort = false;
-  if(list.some(f=>/\.icloud$/i.test(f.name)))throw Error("Nicht alle Dateien sind lokal geladen. Bitte in Dateien zuerst herunterladen.");
+  if(list.some(f=>/\.icloud$/i.test(f.name)&&!f.webkitRelativePath?.split("/").some(part=>canonical(part)==="protokolle für webapp"&&!/EasyJam-BPM/i.test(f.name))))throw Error("Nicht alle Dateien sind lokal geladen. Bitte in Dateien zuerst herunterladen.");
   const tables=list.filter(f=>Catalog.accepts(f.name));
   if(tables.length>1)throw Error('Mehrere EasyJam-BPM.csv gefunden. Bitte nur eine Liste verwenden.');
   let filtered = list.filter((f) => {
@@ -298,7 +298,6 @@ if(!old){added.push(k);addedCount++}else updatedCount++;
       a.name.localeCompare(b.name, "de", { numeric: true }),
     );
   const root=list[0]?.webkitRelativePath?.split('/')[0]||''
-  if(via==="band")lines.unshift("Banddatei · Persönliche Daten bleiben lokal. Eine enthaltene BPM-Liste ersetzt die bisherigen Vorschläge.");
   if(tables.length){const previous=JSON.stringify(state.bpmTable);lines.unshift(await Catalog.apply(tables[0]));if(previous!==JSON.stringify(state.bpmTable))changed++}
   const summary=[(via==='sync'?root+' · ':'')+known.size+' Sets · '+addedCount+' neu · '+updatedCount+' aktualisiert · '+same+' unverändert'+(missingCount?' · '+missingCount+' fehlen':''),...skipped,...lines]
   if (!known.size) {
@@ -310,7 +309,7 @@ if(!old){added.push(k);addedCount++}else updatedCount++;
     (on) => (sort = on),
     false,
   ]);
-  const noChange=mode==='all'&&!changed&&!reordered.length&&via!=='band'
+  const noChange=mode==='all'&&!changed&&!reordered.length
   if(!first&&!(await review(mode==='all'?'Abgleich prüfen':'Import prüfen',summary,noChange?[]:options,noChange?'Prüfung abschließen':'Änderungen speichern')))throw cancelled;
   if (sort) plans.forEach((fn) => fn());
   return {
@@ -353,27 +352,6 @@ $("tabfile").onchange = () =>
   selected($("tabfile"), async ([f]) => {
     const k = key();
     if (!k || !supported.test(f.name)) throw Error("Song oder Dateityp fehlt");
-    const ext = f.name.split(".").pop().toLowerCase();
-    if (
-      !confirm(
-        f.name +
-          " als Tab für " +
-          song().name +
-          " verwenden? Bisherige Tabs ersetzen?",
-      )
-    )
-      throw cancelled;
-    const notes = blocksFor(k).filter((b) => b.type === "text");
-    (state.tabs ??= {})[k] = {
-      ext,
-      data: await read(f),
-      text: /^(txt|rtf)$/.test(ext) ? await f.text() : null,
-    };
-    if (state.blocks) delete state.blocks[k];
-    if (state.tabSources) delete state.tabSources[k];
-    const blocks = ensureBlocks(k);
-    for (const n of notes)
-      if (!blocks.some((b) => b.type === "text" && b.text === n.text))
-        blocks.push(n);
-    return { view: "live" };
+    await tabBulk([f],false,k);
+    return {view:"live"}
   });

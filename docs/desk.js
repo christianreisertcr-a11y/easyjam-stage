@@ -20,6 +20,7 @@ function showChecked(){
  let check
  try{check=JSON.parse(localStorage.getItem('stage035-check'))}catch{}
  $('syncTime').textContent=check?(check.packet?'Letzter Paketabgleich · ':'Letzte Prüfung · ')+new Date(check.time).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})+' · '+check.count+' Sets':'Ordner noch nicht abgeglichen'
+ if(check?.exportedAt)$('syncTime').textContent='Importdatei vom '+new Date(check.exportedAt).toLocaleString('de-DE')+' · '+check.count+' Sets'
  $('syncTime').title=check?.root||''
 }
 function renderHome(){
@@ -55,7 +56,7 @@ function renderHome(){
  }
  if(!extras&&state.sets.length&&!query)card('Sonstiges','ORDNER  ↗',other.length+' Sets','#9caac5',()=>library(true))
  if(!t.children.length){
- if(!state.sets.length&&!extras)t.innerHTML='<div class="empty"><i></i><h2>Dein erstes Set</h2><p>Öffne deinen Songordner oder übernimm ein EasyJam-Backup.</p><button class="primary" onclick="Band.show()">Hauptordner laden</button><button onclick="restore.click()">Backup laden</button></div>'
+ if(!state.sets.length&&!extras)t.innerHTML='<div class="empty"><i></i><h2>Dein erstes Set</h2><p>Wähle den gemeinsamen iCloud-Ordner oder eine Importdatei der Band.</p><button class="primary" onclick="Band.show()">Hauptordner laden</button><button onclick="document.getElementById(&quot;bandFile&quot;).click()">Importdatei laden</button></div>'
  else t.textContent=query?'Kein Set gefunden.':'Hier sind noch keine weiteren Sets.'
  }
  if(extras){const b=document.createElement('button');b.textContent='‹ Meine Sets';b.onclick=()=>library(false);t.prepend(b);b.style.gridColumn='1/-1';b.style.justifySelf='start'}

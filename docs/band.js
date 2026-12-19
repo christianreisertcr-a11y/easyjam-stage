@@ -29,7 +29,7 @@ const Band = (() => {
     ).filter(Boolean);
     if (entries.length !== 1 || !entries[0].isDirectory)
       return show(
-        "Kein lesbarer Ordner übergeben. Wähle eine Banddatei oder aktualisiere einzelne Songs im Set.",
+        "Kein lesbarer Ordner übergeben. Wähle eine Importdatei oder aktualisiere einzelne Songs im Set.",
       );
     $("review33")?.remove();
     await exclusive(async () => {
@@ -61,6 +61,7 @@ const Band = (() => {
     });
   }
   function show(reason = "") {
+    if (!reason) return pick();
     const panel = importPanel("Hauptordner laden");
     panel.ondragover = (e) => e.preventDefault();
     panel.ondrop = drop;
@@ -82,7 +83,7 @@ const Band = (() => {
       "p",
       reason ||
         (!direct
-          ? "Dieses Gerät liefert möglicherweise nur Dateien. Wähle die von EasyJam erstellte Banddatei aus „Protokolle für WebApp“."
+          ? "Dieses Gerät liefert möglicherweise nur Dateien. Wähle die von EasyJam erstellte Importdatei aus „Protokolle für WebApp“."
           : "Wähle den gemeinsamen Ordner mit allen Sets. Änderungen werden vor dem Speichern geprüft."),
       "lead",
     );
@@ -93,14 +94,9 @@ const Band = (() => {
         "Nur einzelne Änderungen? Im betroffenen Set „Songs hinzufügen / aktualisieren“ wählen.",
       );
     if (direct) action("Ordner auswählen", pick, true);
-    action("Banddatei laden", () => $("bandFile").click(), !direct);
-    action("Ein Set aus Dateien laden", () => $("flatSet").click());
+    action("Importdatei laden", () => $("bandFile").click(), !direct);
     if (!direct) action("Ordnerauswahl trotzdem versuchen", pick);
-    node(
-      panel,
-      "p",
-      "Keine Banddatei? Auf einem Gerät mit Ordnerzugriff den Hauptordner laden und unter Einstellungen die Banddatei sichern. Alternativ alle Dateien eines einzelnen Sets auswählen.",
-    );
+    node(panel, "p", "Importdatei im gemeinsamen iCloud-Ordner auswählen.");
     node(panel, "small", info());
     action("Schließen", () => {});
   }
@@ -121,7 +117,7 @@ const Band = (() => {
           attempt++;
           last = "Keine Dateien zurückgegeben";
           show(
-            "Keine Dateien erhalten. Ordner in Dateien vollständig laden oder die Banddatei auswählen.",
+            "Keine Dateien erhalten. Ordner in Dateien vollständig laden oder die Importdatei auswählen.",
           );
         }
       }, 1800);
@@ -147,124 +143,376 @@ const Band = (() => {
     attempt++;
     last = "Auswahl abgebrochen";
   });
-  const rootOf = (s) => s.sourcePath?.split("/")[0];
-  function exportFile() {
-    const sets = state.sets.filter(
-      (s) => s.sourceMode === "main" && s.sourcePath,
-    );
-    const roots = [...new Set(sets.map(rootOf))];
-    if (!sets.length)
-      return alert("Bitte zuerst einen Hauptordner importieren.");
-    const root =
-      roots.length === 1
-        ? roots[0]
-        : prompt(
-            "Welchen Hauptordner exportieren?\n" + roots.join("\n"),
-            roots[0],
-          );
-    if (!roots.includes(root)) return;
-    const files = [];
-    for (const s of sets.filter((s) => rootOf(s) === root))
-      for (const k of s.ids) {
-        const { name, ext, data } = state.songs[k];
-        files.push({ path: s.sourcePath + "/" + name + "." + ext, data });
-      }
+
+  const limit = 96 * 1024 * 1024;
+  const tableOf = (table) =>
+    table?.map(({ title, artist, bpm }) => ({ title, artist, bpm }));
+  const tempoOf = ({ bpm, live, meter, parts }) => ({
+    bpm,
+    live,
+    meter,
+    parts: parts.map(({ name, bpm }) => ({ name, bpm })),
+  });
+  async function exportFile() {
+    const count = state.sets.reduce((n, s) => n + s.ids.length, 0);
+    if (!count) return alert("Zuerst Songs laden.");
+    if (count > 5000) return alert("Maximal 5000 Songs pro Importdatei.");
     if (
-      !files.length ||
       !confirm(
-        files.length +
-          " Songdateien aus " +
-          root +
-          " und die importierte BPM-Liste teilen? Auch lokal hinzugefügte Songs dieser Sets sind enthalten. Persönliche Notizen, Tabs und Einstellungen bleiben hier.",
+        count +
+          " Songs aus allen aktiven Sets inklusive lokaler Songs und BPM teilen? Notizen, Tabs und Einstellungen bleiben privat. In iCloud unter „Protokolle für WebApp / Importdateien“ sichern.",
       )
     )
       return;
+    const createdAt = new Date().toISOString();
+    const sets = state.sets.map(
+      ({ name, sourcePath, sourceMode, sourceFolder, ids }) => ({
+        name,
+        sourcePath,
+        sourceMode,
+        sourceFolder,
+        songs: ids.map((k) => {
+          const { name, ext, data, tempoId } = state.songs[k];
+          return { name, ext, data, tempo: tempoOf(state.tempos[tempoId]) };
+        }),
+      }),
+    );
     const blob = new Blob(
       [
         JSON.stringify({
-          format: "EasyJam-Band-1",
-          files,
-          table: state.bpmTable,
+          format: "EasyJam-Band-2",
+          createdAt,
+          sets,
+          table: tableOf(state.bpmTable),
         }),
       ],
       { type: "application/json" },
     );
+    if (blob.size > limit)
+      return alert("Importdatei über 96 MB. Bitte Hauptordner verwenden.");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "EasyJam-Band.json";
+    a.download =
+      "EasyJam-Import_" +
+      createdAt.replace("T", "_").replaceAll(":", "-").replace(".", "-") +
+      ".json";
+    if (apple && navigator.share) {
+      try {
+        const files = [new File([blob], a.download, { type: blob.type })];
+        if (navigator.canShare?.({ files })) {
+          await navigator.share({ files });
+          URL.revokeObjectURL(a.href);
+          return;
+        }
+      } catch (e) {
+        if (e.name === "AbortError") {
+          URL.revokeObjectURL(a.href);
+          return;
+        }
+      }
+    }
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }
-  async function load([file]) {
-    if (file.size > 96 * 1024 * 1024)
-      throw Error("Banddatei zu groß (maximal 96 MB).");
-    const x = JSON.parse(await file.text());
-    if (
-      x.format !== "EasyJam-Band-1" ||
-      !Array.isArray(x.files) ||
-      !x.files.length ||
-      x.files.length > 5000
-    )
-      throw Error(
-        "Bitte EasyJam-Band.json auswählen. Persönliche Backups unter Einstellungen laden.",
+  function legacy(files) {
+    const groups = new Map();
+    for (const { path, data } of files) {
+      requireValid(
+        typeof path === "string" &&
+          supported.test(path) &&
+          path.split("/").every((x) => x && !x.startsWith(".")),
+        "Songpfad",
       );
-    const list = [],
-      seen = new Set();
-    let root;
-    for (const { path, data } of x.files) {
-      if (
-        typeof path !== "string" ||
-        !supported.test(path) ||
-        /[\\\x00-\x1f]/.test(path) ||
-        path.split("/").some((part) => !part || part.startsWith(".")) ||
-        !path.includes("/") ||
-        seen.has(canonical(path)) ||
-        !/^data:[^,]*;base64,[A-Za-z0-9+/]+=*$/.test(data)
-      )
-        throw Error("Ungültige oder doppelte Banddatei-Zeile.");
-      seen.add(canonical(path));
-      root ??= path.split("/")[0];
-      if (!path.startsWith(root + "/"))
-        throw Error("Mehrere Hauptordner in einer Datei.");
-      const bytes = Uint8Array.from(atob(data.split(",")[1]), (c) =>
-        c.charCodeAt(0),
-      );
-      const f = new File([bytes], path.split("/").pop(), {
-        type: data.slice(5, data.indexOf(";")),
-      });
-      Object.defineProperty(f, "webkitRelativePath", { value: path });
-      list.push(f);
-    }
-    if (x.table !== undefined) {
-      Catalog.index(x.table);
-      state.bpmTable = x.table.map(({ title, artist, bpm }) => ({
-        title,
-        artist,
-        bpm,
-      }));
-    }
-    last = list.length + " Songs in Banddatei";
-    return songImport(list, state.sets.length ? "all" : "main", "band");
-  }
-  $("bandFile").onchange = () => selected($("bandFile"), load);
-  $("flatSet").onchange = () =>
-    selected($("flatSet"), async (fs) => {
-      const title = prompt(
-        "Setname wie im Hauptordner. Gleicher Name aktualisiert das vorhandene Set.",
-      );
-      if (!title?.trim()) throw cancelled;
-      const sets = state.sets.filter(
-        (s) => canonical(s.name) === canonical(title.trim()),
-      );
-      if (sets.length > 1) throw Error("Mehrere Sets mit diesem Namen.");
-      if (!sets.length)
-        state.sets.push({
-          id: crypto.randomUUID(),
-          ids: [],
-          name: title.trim(),
+      const src = source({ webkitRelativePath: path }, "main");
+      if (!groups.has(src.path))
+        groups.set(src.path, {
+          name: src.name,
+          sourcePath: src.path,
+          sourceMode: "main",
+          songs: [],
         });
-      sid = (sets[0] || state.sets.at(-1)).id;
-      return songImport(fs, "files");
+      const name = path.split("/").pop();
+      groups
+        .get(src.path)
+        .songs.push({
+          name: name.replace(/\.[^.]+$/, ""),
+          ext: name.split(".").pop().toLowerCase(),
+          data,
+        });
+    }
+    return [...groups.values()];
+  }
+  async function newest(files) {
+    let best;
+    for (const file of files) {
+      if (file.size > limit)
+        throw Error("Importdatei zu groß (maximal 96 MB).");
+      const x = JSON.parse(await file.text());
+      const old = x.format === "EasyJam-Band-1";
+      if (!old && x.format !== "EasyJam-Band-2")
+        throw Error(
+          "Nur EasyJam-Importdateien auswählen. Persönliche Backups unter Einstellungen laden.",
+        );
+      const at = old ? file.lastModified : Date.parse(x.createdAt);
+      requireValid(
+        Number.isFinite(at) &&
+          at > 0 &&
+          (old || new Date(at).toISOString() === x.createdAt),
+        "Exportdatum",
+      );
+      if (!best || (!old && best.old) || (old === best.old && at > best.at))
+        best = { x, at, old, file };
+      else if (at === best.at && old === best.old) best.tied = true;
+    }
+    if (best.tied)
+      throw Error("Gleicher Zeitstempel. Bitte nur eine Datei wählen.");
+    return best;
+  }
+  async function load(files) {
+    const { x, at, old, file } = await newest(files);
+    const sets = old ? legacy(x.files) : x.sets;
+    requireValid(
+      Array.isArray(sets) &&
+        sets.length <= 5000 &&
+        sets.every(
+          (s) =>
+            s &&
+            typeof s.name === "string" &&
+            s.name.trim() &&
+            Array.isArray(s.songs),
+        ),
+      "Sets",
+    );
+    const count = sets.reduce((n, s) => n + s.songs.length, 0);
+    requireValid(count > 0 && count <= 5000, "Songanzahl");
+    Catalog.index(x.table);
+    const date = (n) => new Date(n).toLocaleString("de-DE");
+    const prev = Math.max(state.bandSongsAt || 0, state.bandTempoAt || 0);
+    let songs = true,
+      bpm = !Object.keys(state.songs).length;
+    const canTempo = !old || !!x.table?.length;
+    if (!canTempo) bpm = false;
+    const ok = await new Promise((resolve) => {
+      const p = importPanel("Importdatei prüfen");
+      node(p, "p", sets.length + " Sets · " + count + " Songs", "lead");
+      node(
+        p,
+        "p",
+        (files.length > 1
+          ? "Neueste Auswahl mit Vorrang für datierte Exporte · "
+          : "") + file.name,
+      );
+      node(
+        p,
+        "p",
+        (old ? "Alte Datei ohne Exportdatum · Dateidatum " : "Exportiert am ") +
+          date(at),
+      );
+      if (prev) node(p, "p", "Zuletzt übernommener Export · " + date(prev));
+      if (at <= prev || at > Date.now() + 300000)
+        node(
+          p,
+          "p",
+          at < prev
+            ? "Achtung, älterer Export! Neuere Inhalte könnten überschrieben werden."
+            : at === prev
+              ? "Dieser Zeitstempel wurde bereits geladen."
+              : "Zeitstempel liegt in der Zukunft.",
+          "warn",
+        );
+      const update = () => (submit.disabled = !songs && !bpm);
+      choose(p, "Songs aktualisieren", true, (v) => {
+        songs = v;
+        update();
+      });
+      if (canTempo)
+        choose(p, "BPM übernehmen", bpm, (v) => {
+          bpm = v;
+          update();
+        });
+      node(
+        p,
+        "p",
+        "Fehlende Songs, eigene Tabs und Notizen bleiben erhalten. " +
+          (canTempo
+            ? "Mit BPM werden lokale Tempi, Live-BPM, Takt, Songteile und die enthaltene BPM-Liste aktualisiert. Ohne Songs nur für vorhandene Titel."
+            : ""),
+      );
+      const bar = node(p, "div", null, "actions");
+      const submit = btn33(bar, "Übernehmen", () =>
+        closeImport(p, resolve, true),
+      );
+      btn33(bar, "Abbrechen", () => closeImport(p, resolve, false));
     });
+    if (!ok) throw cancelled;
+    const before = structuredClone(state.tempos || {}),
+      used = new Set(),
+      pending = [],
+      lines = [];
+    let added = 0,
+      updated = 0;
+    for (const src of sets) {
+      const { name, sourcePath, sourceMode, sourceFolder } = src;
+      let hits = sourcePath
+        ? state.sets.filter(
+            (s) =>
+              s.sourcePath && canonical(s.sourcePath) === canonical(sourcePath),
+          )
+        : [];
+      if (!hits.length)
+        hits = state.sets.filter(
+          (s) =>
+            canonical(s.name) === canonical(name) &&
+            (!s.sourcePath ||
+              !sourcePath ||
+              s.sourceMode === "single" ||
+              sourceMode === "single"),
+        );
+      if (hits.length > 1 || used.has(hits[0]))
+        throw Error("Mehrdeutiges Set · " + name);
+      let set = hits[0];
+      if (!set) {
+        if (!songs) continue;
+        set = { name, id: crypto.randomUUID(), ids: [] };
+        if (sourcePath) {
+          set.sourcePath = sourcePath;
+          set.sourceMode = sourceMode || "main";
+        }
+        if (sourceFolder) set.sourceFolder = sourceFolder;
+        state.sets.push(set);
+      }
+      used.add(set);
+      const incoming = new Set(),
+        names = new Set();
+      for (const row of src.songs) {
+        const { name, ext, data, tempo } = row;
+        requireValid(
+          typeof name === "string" &&
+            name.trim() &&
+            !names.has(canonical(name)) &&
+            typeof ext === "string" &&
+            supported.test("." + ext),
+          "Song oder doppelter Titel · " + name,
+        );
+        names.add(canonical(name));
+        const match = set.ids.filter(
+          (k) => norm(state.songs[k].name) === norm(name),
+        );
+        let k = match.find(
+          (k) => canonical(state.songs[k].name) === canonical(name),
+        );
+        if (
+          !k &&
+          match.length === 1 &&
+          src.songs.filter((t) => norm(t.name) === norm(name)).length === 1
+        )
+          k = match[0];
+        if (
+          !k &&
+          match.length > 1 &&
+          src.songs.filter((t) => norm(t.name) === norm(name)).length === 1
+        )
+          throw Error("Mehrdeutiger Titel · " + name);
+        if (!k && !songs) continue;
+        k ??= set.id + ":" + crypto.randomUUID();
+        requireValid(!incoming.has(k), "Doppelte Zuordnung");
+        incoming.add(k);
+        if (songs) {
+          requireValid(
+            typeof data === "string" && /^data:[^,]*;base64,/.test(data),
+            "Songdaten",
+          );
+          const bytes = atob(data.slice(data.indexOf(",") + 1));
+          requireValid(bytes.length, "Leere Datei");
+          const text = /^(txt|rtf)$/.test(ext)
+            ? new TextDecoder().decode(
+                Uint8Array.from(bytes, (c) => c.charCodeAt(0)),
+              )
+            : null;
+          const prior = state.songs[k];
+          if (!prior) added++;
+          else if (
+            prior.data !== data ||
+            prior.name !== name ||
+            prior.ext !== ext
+          )
+            updated++;
+          state.songs[k] = { ...prior, name, ext, data, text };
+        }
+        if (bpm && tempo) pending.push([k, tempoOf(tempo)]);
+      }
+      if (songs) {
+        if (!set.sourcePath && sourcePath) {
+          set.sourcePath = sourcePath;
+          set.sourceMode = sourceMode || "main";
+        }
+        set.ids = [...incoming, ...set.ids.filter((k) => !incoming.has(k))];
+      }
+    }
+    if (!used.size)
+      throw Error("Keine passenden Sets. Bitte auch Songs auswählen.");
+    if (bpm && x.table) state.bpmTable = tableOf(x.table);
+    Tempo.prepare(state);
+    if (!bpm)
+      for (const [id, r] of Object.entries(before))
+        state.tempos[id] = { ...r, checked: state.tempos[id].checked };
+    const byId = new Map();
+    for (const [k, t] of pending) {
+      const id = state.songs[k].tempoId;
+      if (byId.has(id) && JSON.stringify(byId.get(id)) !== JSON.stringify(t))
+        byId.set(id, null);
+      else byId.set(id, t);
+    }
+    let tempos = 0;
+    for (const [id, t] of byId) {
+      if (!t) {
+        lines.push(id + " · widersprüchliche Tempi, lokale Werte behalten");
+        if (before[id])
+          state.tempos[id] = {
+            ...before[id],
+            checked: state.tempos[id].checked,
+          };
+        continue;
+      }
+      if (
+        t.bpm === null &&
+        t.live === null &&
+        !t.parts.length &&
+        t.meter === "4/4"
+      )
+        continue;
+      Object.assign(state.tempos[id], t, {
+        status: t.bpm === null ? "pending" : "manual",
+        source: "Importdatei",
+      });
+      tempos++;
+    }
+    if (!songs && !pending.length && !x.table?.length)
+      throw Error("Keine passenden Songs für den BPM-Abgleich.");
+    if (songs) state.bandSongsAt = Math.max(at, state.bandSongsAt || 0);
+    if (bpm) state.bandTempoAt = Math.max(at, state.bandTempoAt || 0);
+    last = file.name;
+    return {
+      title: "Import abgeschlossen",
+      check: songs?{root:file.name,count:used.size,exportedAt:at}:null,
+      lines: [
+        added +
+          " neu · " +
+          updated +
+          " aktualisiert · " +
+          (bpm ? tempos + " Songtempi übernommen" : "lokale BPM behalten"),
+        ...lines,
+      ],
+    };
+  }
+  $("bandFile").onchange = () => {
+    const input=$("bandFile");
+    const [f]=input.files;
+    if(input.files.length===1 && /\.zip$/i.test(f.name)){
+      input.value="";
+      return StageSync.processPacket(f);
+    }
+    selected(input,load);
+  };
   return { show, got, info, exportFile, direct };
 })();

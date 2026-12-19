@@ -42,7 +42,7 @@ module.exports = async ({ p, c, ev, click, wait, log, ready, engine }) => {
   await shot("home");
   await click("#primaryLoad");
   await shot("pick");
-  await ev(() => $("review33").remove());
+
   await ev(async () => {
     const file = (path, text) => {
       const f = new File([text], path.split("/").pop(), { type: "text/plain" });
@@ -103,7 +103,8 @@ module.exports = async ({ p, c, ev, click, wait, log, ready, engine }) => {
   await click("#tiles .tile");
   await shot("set");
   await click(".setonly.primary");
-  await click("#scrollOpen");
+  await click("#rideRun");await wait(()=>$("sheet").scrollTop>2);await click("#rideRun");
+  await click("#scrollOpen");await p.selectOption("#leadSpace","30");assert.ok(await ev(()=>parseInt($("sheet").firstElementChild.style.marginTop)>0));
   await click("#rideChords");
   await click("#faster");
   await click("#rideRun");
@@ -114,6 +115,7 @@ module.exports = async ({ p, c, ev, click, wait, log, ready, engine }) => {
   await ev(() => step(1));
   assert.ok(!(await p.isVisible("#ride")));
   await ev(() => step(-1));
+  assert.equal(await ev(()=>song().leadSpace),30);
   await click("#noteButton");
   await ev(() => openEditor());
   await p.getByText("Bild als Text-Tab lesen").click();
@@ -192,7 +194,6 @@ module.exports = async ({ p, c, ev, click, wait, log, ready, engine }) => {
         if (!i.checked) i.click();
       }),
     );
-    await click("#review33 .actions button");
     await finish();
     assert.equal(await ev(() => state.sets.length), 23);
     assert.equal(await ev(() => Object.keys(state.songs).length), 218);

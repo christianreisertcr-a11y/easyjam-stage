@@ -112,7 +112,7 @@ function validate(x) {
       if (b.gridCells !== undefined)
         requireValid(
           Array.isArray(b.gridCells) &&
-            b.gridCells.length === 6 &&
+            b.gridCells.length >= 1 && b.gridCells.length <= 6 &&
             b.gridCells.every((row) => Array.isArray(row) && row.every(string)),
           "Tab-Raster",
         );
@@ -157,7 +157,9 @@ function validate(x) {
   requireValid(Object.values(x.tabSources || {}).every(string), "Tab-Quellen");
   requireValid(x.hideChords===undefined||typeof x.hideChords==="boolean","Akkordanzeige");
   for(const s of Object.values(x.songs))requireValid(s.speed===undefined||Number.isFinite(s.speed)&&s.speed>=.1&&s.speed<=8,"Scrolltempo");
+  for(const stamp of [x.bandSongsAt,x.bandTempoAt])requireValid(stamp===undefined||Number.isFinite(stamp)&&stamp>0&&stamp<8.64e15,"Importdatum");
   Tempo.prepare(x);
+  linkTabs(x);
   x.schema = 2;
   return x;
 }
@@ -179,7 +181,7 @@ function backup(snapshot = state) {
     new Blob([JSON.stringify(snapshot)], { type: "application/json" }),
   );
   a.download =
-    "EasyJam-0.4.0-" + new Date().toISOString().replaceAll(":", "-") + ".json";
+    "EasyJam-0.4.1-" + new Date().toISOString().replaceAll(":", "-") + ".json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
