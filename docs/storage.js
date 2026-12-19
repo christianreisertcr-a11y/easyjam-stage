@@ -60,6 +60,8 @@ function validate(x) {
         !seen.has(s.id) &&
         string(s.name) &&
         Array.isArray(s.ids) &&
+        (s.libraryIds === undefined ||
+          (Array.isArray(s.libraryIds) && s.libraryIds.every(string))) &&
         (!("sourceFolder" in s) || string(s.sourceFolder)) &&
         (!("sourcePath" in s) || string(s.sourcePath)) &&
         (!("sourceMode" in s) ||
@@ -112,13 +114,14 @@ function validate(x) {
       if (b.gridCells !== undefined)
         requireValid(
           Array.isArray(b.gridCells) &&
-            b.gridCells.length >= 1 && b.gridCells.length <= 6 &&
+            b.gridCells.length >= 1 &&
+            b.gridCells.length <= 6 &&
             b.gridCells.every((row) => Array.isArray(row) && row.every(string)),
           "Tab-Raster",
         );
     }
   }
-  function checkInk(a){
+  function checkInk(a) {
     requireValid(
       Array.isArray(a) &&
         a.every(
@@ -134,19 +137,47 @@ function validate(x) {
       "Stiftspuren",
     );
   }
-  for(const a of Object.values(x.ink||{}))checkInk(a)
-  for(const s of x.sets)requireValid(s.pinned===undefined||typeof s.pinned==='boolean','Favorit')
-  if(x.splitWidth!==undefined)requireValid(Number.isFinite(x.splitWidth)&&x.splitWidth>=20&&x.splitWidth<=75,'Spaltenbreite')
-  for(const [k,p] of Object.entries(x.pages||{})){
-    requireValid(Object.hasOwn(x.songs,k)&&object(p)&&Number.isFinite(p.height)&&p.height>=0&&Number.isFinite(p.z)&&p.z>=.5&&p.z<=4,'Notizseite')
-    checkInk(p.ink)
+  for (const a of Object.values(x.ink || {})) checkInk(a);
+  for (const s of x.sets)
+    requireValid(
+      s.pinned === undefined || typeof s.pinned === "boolean",
+      "Favorit",
+    );
+  if (x.splitWidth !== undefined)
+    requireValid(
+      Number.isFinite(x.splitWidth) && x.splitWidth >= 20 && x.splitWidth <= 75,
+      "Spaltenbreite",
+    );
+  for (const [k, p] of Object.entries(x.pages || {})) {
+    requireValid(
+      Object.hasOwn(x.songs, k) &&
+        object(p) &&
+        Number.isFinite(p.height) &&
+        p.height >= 0 &&
+        Number.isFinite(p.z) &&
+        p.z >= 0.5 &&
+        p.z <= 4,
+      "Notizseite",
+    );
+    checkInk(p.ink);
   }
-  for(const blocks of Object.values(x.blocks||{}))for(const b of blocks)if(b.ink!==undefined)checkInk(b.ink)
-  if(x.schema!==2)for(const [k,s] of Object.entries(x.songs)){
-    const old=x.ink?.[norm(s.name)]
-    if(old?.length)(x.pages??={})[k]??={ink:structuredClone(old),height:1000,z:1}
-    if(x.notes[k]&&x.blocks?.[k]?.some(b=>b.type==='text'&&b.text===x.notes[k]))delete x.notes[k]
-  }
+  for (const blocks of Object.values(x.blocks || {}))
+    for (const b of blocks) if (b.ink !== undefined) checkInk(b.ink);
+  if (x.schema !== 2)
+    for (const [k, s] of Object.entries(x.songs)) {
+      const old = x.ink?.[norm(s.name)];
+      if (old?.length)
+        (x.pages ??= {})[k] ??= {
+          ink: structuredClone(old),
+          height: 1000,
+          z: 1,
+        };
+      if (
+        x.notes[k] &&
+        x.blocks?.[k]?.some((b) => b.type === "text" && b.text === x.notes[k])
+      )
+        delete x.notes[k];
+    }
   for (const [k, z] of Object.entries(x.zoom))
     requireValid(
       Object.hasOwn(x.songs, k) && Number.isFinite(z) && z > 0,
@@ -155,16 +186,32 @@ function validate(x) {
   for (const [k, n] of Object.entries(x.notes))
     requireValid(Object.hasOwn(x.songs, k) && string(n), "Notiz");
   requireValid(Object.values(x.tabSources || {}).every(string), "Tab-Quellen");
-  requireValid(x.hideChords===undefined||typeof x.hideChords==="boolean","Akkordanzeige");
-  for(const s of Object.values(x.songs))requireValid(s.speed===undefined||Number.isFinite(s.speed)&&s.speed>=.1&&s.speed<=8,"Scrolltempo");
-  for(const stamp of [x.bandSongsAt,x.bandTempoAt])requireValid(stamp===undefined||Number.isFinite(stamp)&&stamp>0&&stamp<8.64e15,"Importdatum");
+  requireValid(
+    x.hideChords === undefined || typeof x.hideChords === "boolean",
+    "Akkordanzeige",
+  );
+  for (const s of Object.values(x.songs))
+    requireValid(
+      s.speed === undefined ||
+        (Number.isFinite(s.speed) && s.speed >= 0.1 && s.speed <= 8),
+      "Scrolltempo",
+    );
+  for (const stamp of [x.bandSongsAt, x.bandTempoAt])
+    requireValid(
+      stamp === undefined ||
+        (Number.isFinite(stamp) && stamp > 0 && stamp < 8.64e15),
+      "Importdatum",
+    );
   Tempo.prepare(x);
   linkTabs(x);
   x.schema = 2;
   return x;
 }
 function lockUI(on) {
-  if(on){Player.stop();Metro.leave()}else $("busy").textContent="Bitte warten …";
+  if (on) {
+    Player.stop();
+    Metro.leave();
+  } else $("busy").textContent = "Bitte warten …";
   busy = on;
   for (const el of document.querySelectorAll(
     "body > section:not(#review33),body > main,body > header,body > nav",
@@ -181,7 +228,7 @@ function backup(snapshot = state) {
     new Blob([JSON.stringify(snapshot)], { type: "application/json" }),
   );
   a.download =
-    "EasyJam-0.4.1-" + new Date().toISOString().replaceAll(":", "-") + ".json";
+    "EasyJam-0.4.2-" + new Date().toISOString().replaceAll(":", "-") + ".json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
@@ -208,7 +255,7 @@ function loadRecord(key) {
     r.onerror = () => no(r.error);
   });
 }
-function commit(snapshot, checkpoint) {
+function commit(snapshot, checkpoint, reset = false) {
   return new Promise((ok, no) => {
     const tx = db.transaction("data", "readwrite"),
       store = tx.objectStore("data"),
@@ -248,6 +295,7 @@ function commit(snapshot, checkpoint) {
               },
               "previous",
             );
+          if (reset) store.clear();
           store.put(snapshot, "state");
           store.put(revision + 1, "revision");
         } catch (e) {
@@ -304,20 +352,32 @@ async function exclusive(operation) {
     if (!result) throw cancelled;
     validate(state);
     if (result.lines && JSON.stringify(original) === JSON.stringify(state)) {
-      if(result.check)markChecked(result.check); report33("Keine Änderungen gespeichert", result.lines);
+      if (result.check) markChecked(result.check);
+      report33("Keine Änderungen gespeichert", result.lines);
       return;
     }
     try {
-      await commit(state, true);
+      await commit(state, !result.reset, result.reset);
     } catch (e) {
       failure(e);
       return;
     }
-    committed = true;if(result.check)markChecked(result.check);
+    committed = true;
+    if (result.check) markChecked(result.check);
+    if (result.reset) {
+      try {
+        for (const k of Object.keys(localStorage))
+          if (/^stage035-(check$|sheet-|tabview-)/.test(k))
+            localStorage.removeItem(k);
+      } catch {}
+      queueMicrotask(() => location.reload());
+      return;
+    }
     sid = current()?.id || state.sets[0]?.id;
     idx = 0;
     inkRedo = [];
-    undo = [];activeKey=null;
+    undo = [];
+    activeKey = null;
     render();
     view(result.view || "home");
     status("Lokal gespeichert · Rücksicherung verfügbar");
@@ -351,7 +411,7 @@ function replaceFrom(x, label) {
     throw cancelled;
   state = x;
   sid = x.sets[0]?.id;
-  return {check:{reset:true}};
+  return { check: { reset: true } };
 }
 restore.onchange = () => {
   const file = restore.files[0];
@@ -399,7 +459,7 @@ async function initialize() {
     );
     revision = rev ?? 0;
     $("recover").disabled = !prevKey;
-    let needsTempoMigration = saved && saved.tempos===undefined;
+    let needsTempoMigration = saved && saved.tempos === undefined;
     try {
       state = validate(saved ?? state);
     } catch (e) {
@@ -412,7 +472,7 @@ async function initialize() {
       state = previous.state;
       needsTempoMigration = false;
     }
-    if(needsTempoMigration) await commit(state,false);
+    if (needsTempoMigration) await commit(state, false);
     sid = state.sets[0]?.id;
     render();
     view("home");
@@ -424,3 +484,42 @@ async function initialize() {
   }
 }
 const storageReady = initialize();
+
+function factoryReset() {
+  exclusive(async () => {
+    const confirmed = await new Promise((resolve) => {
+      const p = importPanel("Auf Werkszustand zurücksetzen");
+      node(p, "p", "Vorher ein persönliches Backup sichern?", "lead");
+      node(
+        p,
+        "p",
+        "Alle lokalen Songs, Sets, Tabs, Notizen, BPM, Einstellungen und die Rücksicherung werden gelöscht. Die App bleibt offline verfügbar. Dateien in iCloud bleiben erhalten.",
+      );
+      const save = btn33(p, "Backup exportieren", () => {
+        backup();
+        node(
+          p,
+          "p",
+          "Bitte vor dem Zurücksetzen prüfen, ob die JSON-Datei vollständig gespeichert wurde.",
+        );
+        save.disabled = true;
+        reset.textContent = "Backup geprüft · weiter";
+      });
+      const bar = node(p, "div", null, "actions");
+      btn33(bar, "Abbrechen", () => closeImport(p, resolve, false));
+      const reset = btn33(bar, "Ohne Backup weiter", () =>
+        closeImport(p, resolve, true),
+      );
+      reset.className = "danger42";
+    });
+    if (
+      !confirmed ||
+      !confirm(
+        "Wirklich alle lokalen EasyJam-Daten einschließlich der Rücksicherung endgültig löschen?",
+      )
+    )
+      throw cancelled;
+    state = { schema: 2, sets: [], songs: {}, notes: {}, zoom: {} };
+    return { reset: true };
+  });
+}

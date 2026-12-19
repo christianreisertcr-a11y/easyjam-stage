@@ -151,6 +151,18 @@ const TabReader = (() => {
         const gap = dashes[i].x - dashes[i - 1].x;
         if (gap > 3 && gap < dashes[i].width * 2.35) steps.push(gap);
       }
+      // Lettering in set lists also contains horizontal strokes. Require
+      // dashes to share a baseline and repeat at a plausible character pitch.
+      const baseline = dashes.map((d) => d.y).sort((a, b) => a - b)[
+        dashes.length >> 1
+      ];
+      if (
+        dashes.filter((d) => Math.abs(d.y - baseline) <= 2).length <
+        Math.max(3, dashes.length * 0.75)
+      )
+        continue;
+      boxes.top = top;
+      boxes.bottom = y;
       rows.push(boxes);
     }
     if (!rows.length || !steps.length) return "";
@@ -168,43 +180,33 @@ const TabReader = (() => {
         const ch = identify(g, i === 0);
         line.push(label && !/[eEBGDA]/.test(ch) ? "?" : ch);
       }
-      result.push(line.join(""));
+      result.push(line.join("").trimEnd());
       await new Promise((resolve) => setTimeout(resolve, 0));
     }
-    // A wrapped tab can contain multiple systems of the same strings.
-    // Require two confirmed labels and consistent separators before joining.
-    for (let n = 2; n <= 6; n++) {
-      if (result.length <= n || result.length % n) continue;
-      const first = result.slice(0, n);
+    // Each system retains its own strings. Never force six rows or infer notes.
+    const labelled = result.filter((l) => /^\s*[eEBGDA?]\|/.test(l)).length;
+    const groups = [];
+    let prev;
+    for (const [i, line] of result.entries()) {
+      const match = line.match(/^\s*([eEBGDA?])\|/);
+      if (labelled >= 2 && !match && !/^\s*[|-]/.test(line)) continue;
+      const row = rows[i],
+        group = groups.at(-1);
+      const gap = prev ? row.top - prev.bottom : 0;
+      const repeat =
+        match &&
+        group?.length &&
+        group[0].trimStart().startsWith(match[1] + "|");
       if (
-        !first.every((l) => /^[eEBGDA]\|/.test(l)) ||
-        new Set(first.map((l) => l[0])).size !== n
+        !group ||
+        gap > pitch * 1.65 ||
+        (repeat && match[1] !== "?" && (group.length >= 2 || gap > pitch))
       )
-        continue;
-      const merged = first.slice();
-      let valid = true;
-      for (let j = n; j < result.length; j += n) {
-        const more = result.slice(j, j + n);
-        if (
-          more.filter((l, i) => l[0] === first[i][0]).length < 2 ||
-          more.some(
-            (l, i) => l[1] !== "|" || (l[0] !== "?" && l[0] !== first[i][0]),
-          )
-        ) {
-          valid = false;
-          break;
-        }
-        const width = Math.max(...merged.map((l) => l.length));
-        more.forEach(
-          (l, i) =>
-            (merged[i] =
-              merged[i].padEnd(width) +
-              l.slice(merged[i].endsWith("|") ? 2 : 1)),
-        );
-      }
-      if (valid) return merged.join("\n");
+        groups.push([]);
+      groups.at(-1).push(line);
+      prev = row;
     }
-    return result.join("\n");
+    return groups.map((g) => g.join("\n")).join("\n\n");
   }
   async function open(im, block, k) {
     const panel = importPanel("Text-Tab prüfen");

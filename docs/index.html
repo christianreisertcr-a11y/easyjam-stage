@@ -545,7 +545,6 @@
 <button onclick="openEditor()">Tab-Editor</button>
 <button onclick="openEditor(true)">Tab-Übersicht</button>
 <details id="settings"><summary onclick="document.getElementById('diag').textContent=Band.info()">Einstellungen</summary>
-<label><input id="hideChords" type="checkbox" onchange="Player.toggle(this.checked)"> Akkorde ausblenden</label>
 <button id="allNotes" onclick="exportTabs(false,true,true)">Notizen als PDF speichern</button>
 <button id="saveBackup" onclick="backup()">Backup exportieren</button>
 <button onclick="restore.click()">Backup laden</button>
@@ -553,12 +552,13 @@
 <button id="recover" onclick="recover()" disabled>Vorherigen Stand laden</button>
 <button id="update" onclick="checkUpdate()">App-Update prüfen</button>
 
+<button id="resetApp" onclick="factoryReset()">Auf Werkszustand zurücksetzen</button>
 <small id="diag"></small>
 </details>
 <input id="bandFile" multiple type="file" hidden accept=".json,application/json,.zip,application/zip">
 
-</div><div class="foot">EasyJam Stage · 0.4.1<p id="syncTime"></p><p id="lastSave" role="status"></p></div></div><div class="shelf"><div class="bar"><span id="health">Offline-Check</span><input id="findSet" type="search" placeholder="Sets suchen" oninput="renderHome()"></div><div class="heading"><h1 id="pageTitle">Meine Sets</h1><button class="primary" onclick="newSet();if(current())view('setview')">＋ Neues Set</button></div><div id="tiles"></div><p id="offlineState" role="status">Offline-Installation läuft …</p></div></section><header>
-      <button onclick="view('home')">‹ Sets</button><small>0.4.1</small
+</div><div class="foot">EasyJam Stage · 0.4.2<p id="syncTime"></p><p id="lastSave" role="status"></p></div></div><div class="shelf"><div class="bar"><span id="health">Offline-Check</span><input id="findSet" type="search" placeholder="Sets suchen" oninput="renderHome()"></div><div class="heading"><h1 id="pageTitle">Meine Sets</h1><button class="primary" onclick="newSet();if(current())view('setview')">＋ Neues Set</button></div><div id="tiles"></div><p id="offlineState" role="status">Offline-Installation läuft …</p></div></section><header>
+      <button onclick="view('home')">‹ Sets</button><small>0.4.2</small
       ><select id="sets"></select
       ><button onclick="newSet()">+ Set</button
       ><button onclick="renameSet()">Umbenennen</button
@@ -598,7 +598,7 @@
       ><button onclick="zoom(0.15)">+</button
       ><button onclick="resetZoom()">100%</button
       ><button onclick="fit()">Breite</button
-      ><button class="liveonly" id="scrollOpen" onclick="Player.open()">↓ Auto</button><button id="tempoChip" class="liveonly" onclick="Metro.edit()">♩ BPM</button><button id="noteButton" onclick="toggleNotes()">Notizen</button
+      ><button class="liveonly" id="scrollOpen" onclick="Player.open()">Scrollen ▾</button><button id="tempoChip" class="liveonly" onclick="Metro.edit()">♩ BPM</button><button id="noteButton" onclick="toggleNotes()">Notizen</button
       ><button id="keyButton" onclick="setKey()">Key: —</button
       ><small id="status"></small>
     </nav>

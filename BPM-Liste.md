@@ -1,4 +1,4 @@
-# Gemeinsame BPM-Liste · EasyJam Stage 0.4.1
+# Gemeinsame BPM-Liste · EasyJam Stage 0.4.2
 
 ## Erste Verwendung
 

@@ -77,18 +77,11 @@ async function pdfPages(bytes, handle) {
 function cropBlock(canvas, top, end) {
   const c = document.createElement("canvas");
   c.width = canvas.width;
-  c.height = end - top;
-  c.getContext("2d").drawImage(
-    canvas,
-    0,
-    top,
-    c.width,
-    c.height,
-    0,
-    0,
-    c.width,
-    c.height,
-  );
+  c.height = end - top + 16;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.drawImage(canvas, 0, top, c.width, end - top, 0, 8, c.width, end - top);
   const src = c.toDataURL();
   c.width = c.height = 0;
   return { type: "image", src, width: 100, title: "" };
@@ -115,27 +108,83 @@ async function sections(f, sets) {
   if (ext === "pdf") {
     await pdfPages(await f.arrayBuffer(), async (c, p, vp, i) => {
       const lines = pdfLines((await p.getTextContent()).items);
-      const heads = [];
+      const heads = [],
+        references = [];
+      // Split on the white row above the actual heading instead of the font box.
+      const ctx = c.getContext("2d", { willReadFrequently: true });
+      const rgba = ctx.getImageData(0, 0, c.width, c.height).data;
+      const ink = new Uint8Array(c.height);
+      for (let y = 0; y < c.height; y++) {
+        for (let j = y * c.width * 4, end = j + c.width * 4; j < end; j += 4) {
+          if (Math.min(rgba[j], rgba[j + 1], rgba[j + 2]) < 235) {
+            ink[y] = 1;
+            break;
+          }
+        }
+      }
+      function boundary(l) {
+        const h = l.height * vp.scale,
+          base = vp.convertToViewportPoint(l.x, l.y)[1];
+        let y = Math.max(0, Math.floor(base - h * 0.82));
+        while (y > 0 && ink[y]) y--;
+        return y;
+      }
       for (const l of lines) {
         const title = l.str.replace(/^(\d)\s+(\d)(?=\s*[-–—.])/, "$1$2");
+        if (
+          /^\s*\(\s*\d/.test(title) &&
+          (title.match(/\d+\s*[-–—.]\s*[^\s\d-]/g) || []).length >= 2
+        ) {
+          references.push({
+            start: boundary(l),
+            end: Math.ceil(
+              vp.convertToViewportPoint(l.x, l.y)[1] +
+                l.height * vp.scale * 0.35,
+            ),
+          });
+          continue;
+        }
         if (
           l.height < 10 ||
           (!/^\d{1,3}\s*[-–—.:)]\s*[^\d\s-]/.test(title) &&
             !(l.height >= 13 && title.length > 5 && suggest(title, keys).exact))
         )
           continue;
-        const y = Math.max(
-          0,
-          Math.floor(
-            vp.convertToViewportPoint(l.x, l.y)[1] - l.height * vp.scale - 6,
-          ),
-        );
+        const y = boundary(l);
         if (y < c.height) heads.push({ y, title, ...suggest(title, keys) });
       }
       heads.sort((a, b) => a.y - b.y);
       let top = 0;
       const cut = (end) => {
+        for (const ref of references
+          .slice()
+          .sort((a, b) => b.start - a.start)) {
+          if (
+            ref.start > top &&
+            ref.start < end &&
+            !ink.subarray(ref.end, end).some(Boolean)
+          )
+            end = ref.start;
+        }
+        while (top < end && !ink[top]) top++;
+        while (end > top && !ink[end - 1]) end--;
         if (end - top < 3) return;
+        const printed = lines.filter((l) => {
+          const y = vp.convertToViewportPoint(l.x, l.y)[1];
+          return y >= top && y <= end + l.height * vp.scale * 0.35;
+        });
+        if (
+          printed.length === 1 &&
+          end - top < printed[0].height * vp.scale * 1.5
+        ) {
+          const text = printed[0].str;
+          if (
+            /^set\s+\d+$/i.test(text) ||
+            text === active.title ||
+            /^\d{1,3}\s*[-–—.:)]\s*[^\d\s-]/.test(text)
+          )
+            return;
+        }
         rows.push({
           ...active,
           source: f.name + " · S. " + i,
@@ -143,7 +192,7 @@ async function sections(f, sets) {
         });
       };
       for (const h of heads) {
-        if (h.y - top > 100 || top > 0) {
+        if (h.y > top && (h.y - top > 100 || top > 0)) {
           const pixels = c
             .getContext("2d")
             .getImageData(0, top, c.width, h.y - top).data;
@@ -371,7 +420,7 @@ function assign(rows, sets) {
     draw();
   });
 }
-async function tabHash(b) {
+async function tabHash(b, profiles) {
   const data = b.src
     ? b.src.slice(b.src.indexOf(",") + 1)
     : (b.text || "")
@@ -394,21 +443,53 @@ async function tabHash(b) {
         ctx.drawImage(im, 0, 0);
         const rgba = ctx.getImageData(0, 0, w, h).data;
         c.width = c.height = 0;
-        // Ignore only completely white, trailing rows. Keep original image and ink coordinates.
-        let j = rgba.length;
-        while (
-          j > 0 &&
-          rgba[j - 1] === 255 &&
-          rgba[j - 2] === 255 &&
-          rgba[j - 3] === 255 &&
-          rgba[j - 4] === 255
-        )
-          j -= 4;
-        if (j) {
-          const n = Math.ceil(j / (4 * w)) * 4 * w;
-          input = new Uint8Array(n + 4);
-          new DataView(input.buffer).setUint32(0, w);
-          input.set(rgba.subarray(0, n), 4);
+        // Exact comparison keeps all nonwhite pixels, independent of blank margins.
+        let left = w,
+          right = -1,
+          top = h,
+          bottom = -1;
+        const bands = [];
+        for (let y = 0; y < h; y++) {
+          let band;
+          for (let x = 0; x < w; x++) {
+            const j = (y * w + x) * 4;
+            if (
+              rgba[j] === 255 &&
+              rgba[j + 1] === 255 &&
+              rgba[j + 2] === 255 &&
+              rgba[j + 3] === 255
+            )
+              continue;
+            left = Math.min(x, left);
+            right = Math.max(x, right);
+            top = Math.min(top, y);
+            bottom = y;
+            const darkness =
+              ((255 - Math.min(rgba[j], rgba[j + 1], rgba[j + 2])) *
+                rgba[j + 3]) /
+              255;
+            if (!profiles || darkness < 35) continue;
+            if (!band) {
+              band = bands.at(-1);
+              if (!band || y > band.end + 2) {
+                band = { start: y, end: y, bins: new Float32Array(48) };
+                bands.push(band);
+              }
+              band.end = y;
+            }
+            band.bins[Math.floor((x * 48) / w)] += darkness;
+          }
+        }
+        if (profiles)
+          profiles.set(b, bands.filter((a) => a.end > a.start).slice(0, 90));
+        if (right >= left) {
+          const stride = (right - left + 1) * 4;
+          input = new Uint8Array(4 + stride * (bottom - top + 1));
+          new DataView(input.buffer).setUint32(0, right - left + 1);
+          for (let y = top; y <= bottom; y++) {
+            const j = (w * y + left) * 4;
+            input.set(rgba.subarray(j, j + stride), 4 + (y - top) * stride);
+          }
         }
       }
     } catch {
@@ -445,34 +526,41 @@ async function tabBulk(fs, all, forced) {
     }
   if (rows.some((r) => !r.exact) && !(await assign(rows, sets)))
     throw cancelled;
+  const profiles = new Map(),
+    sources = new Map();
   const seen = new Map();
   let duplicates = 0,
     added = 0;
-  for (const { k, b } of rows) {
+  for (const { k, b, source } of rows) {
     if (!k) continue;
     const blocks = ensureBlocks(k);
     if (!seen.has(k)) {
       const hashes = new Set();
       for (const old of blocks) {
-        hashes.add(await tabHash(old));
+        hashes.add(await tabHash(old, profiles));
         if (old.importHash) hashes.add(old.importHash);
       }
       seen.set(k, hashes);
     }
     const hashes = seen.get(k),
-      hash = await tabHash(b);
+      hash = await tabHash(b, profiles);
     if (hashes.has(hash)) {
       duplicates++;
       continue;
     }
     hashes.add(hash);
     b.importHash = hash;
+    sources.set(b, source);
     blocks.push(b);
     added++;
     lines.push(state.songs[k].name + " · ergänzt");
   }
+  const removed = await reviewSimilar(seen.keys(), profiles, sources);
+  for (const b of removed) if (sources.has(b)) added--;
   return [
-    added +
+    removed.size +
+      " nach Vergleich entfernt · " +
+      added +
       " ergänzt · " +
       duplicates +
       " doppelt · " +
@@ -483,6 +571,7 @@ async function tabBulk(fs, all, forced) {
 }
 function cleanTabs() {
   exclusive(async () => {
+    const profiles = new Map();
     const remove = new Set(),
       details = [];
     for (const k of new Set(state.sets.flatMap((s) => s.ids).map(tabKey))) {
@@ -490,7 +579,7 @@ function cleanTabs() {
       for (const b of blocksFor(k)) {
         if (b.type === "text" || b.ink?.length || b.title || b.gridCells)
           continue;
-        const hash = (await tabHash(b)) + ":" + (b.width || 100);
+        const hash = (await tabHash(b, profiles)) + ":" + (b.width || 100);
         if (seen.has(hash)) {
           remove.add(b);
           details.push(state.songs[k].name + " · " + b.type);
@@ -498,6 +587,17 @@ function cleanTabs() {
         seen.add(hash);
       }
     }
+    const similar = await reviewSimilar(
+      new Set(state.sets.flatMap((s) => s.ids).map(tabKey)),
+      profiles,
+      null,
+      remove,
+    );
+    if (!remove.size && similar.size)
+      return {
+        title: "Tabs geprüft",
+        lines: [similar.size + " nach Vergleich entfernt"],
+      };
     if (!remove.size)
       return {
         title: "Tabs geprüft",
@@ -518,6 +618,149 @@ function cleanTabs() {
       throw cancelled;
     for (const [k, blocks] of Object.entries(state.blocks))
       state.blocks[k] = blocks.filter((b) => !remove.has(b));
-    return { title: "Bereinigt", lines: [remove.size + " Duplikate entfernt"] };
+    return {
+      title: "Bereinigt",
+      lines: [remove.size + similar.size + " Duplikate entfernt"],
+    };
   });
+}
+
+// Compare the horizontal ink distribution of successive printed lines.
+// This only nominates pairs for human review, never for automatic deletion.
+function likelySame(a, b) {
+  if (!a?.length || !b?.length) return false;
+  if (a.length > b.length) return likelySame(b, a);
+  if (a.length < 2 || a.length / b.length < 0.55) return false;
+  const score = (r, s) => {
+    const h = r.end - r.start + 1,
+      g = s.end - s.start + 1;
+    if (Math.min(h, g) / Math.max(h, g) < 0.55) return 0;
+    let ab = 0,
+      aa = 0,
+      bb = 0;
+    for (let j = 0; j < 48; j++) {
+      const x = r.bins[j],
+        y = s.bins[j];
+      ab += x * y;
+      aa += x * x;
+      bb += y * y;
+    }
+    return ab / Math.sqrt(aa * bb || 1);
+  };
+  let dp = new Uint8Array(b.length + 1);
+  for (const line of a) {
+    const next = new Uint8Array(dp.length);
+    for (let j = 0; j < b.length; j++)
+      next[j + 1] = Math.max(
+        next[j],
+        dp[j + 1],
+        dp[j] + Number(score(line, b[j]) > 0.935),
+      );
+    dp = next;
+  }
+  return dp[b.length] >= Math.max(2, Math.ceil(a.length * 0.63));
+}
+async function reviewSimilar(keys, profiles, sources, excluded = new Set()) {
+  const groups = [],
+    removed = new Set();
+  for (const k of keys) {
+    const clusters = [];
+    for (const block of blocksFor(k)) {
+      if (!profiles.get(block)?.length || excluded.has(block)) continue;
+      const group = clusters.find((g) =>
+        likelySame(profiles.get(g[0]), profiles.get(block)),
+      );
+      if (group) group.push(block);
+      else clusters.push([block]);
+    }
+    for (const blocks of clusters)
+      if (blocks.length > 1 && (!sources || blocks.some((b) => sources.has(b))))
+        groups.push({ k, blocks });
+  }
+  if (!groups.length) return removed;
+  const ok = await new Promise((resolve) => {
+    const p = importPanel("Ähnliche Tabs vergleichen");
+    node(
+      p,
+      "p",
+      groups.length +
+        " Gruppen · Markiere die Bilder, die du weglassen möchtest. Ohne Auswahl bleiben alle erhalten.",
+      "lead",
+    );
+    if (sources) {
+      for (const { blocks } of groups)
+        blocks.sort((a, b) => {
+          const rank = (x) =>
+            !sources.has(x) ? 0 : /\bfinal\b/i.test(sources.get(x)) ? 1 : 2;
+          return rank(a) - rank(b);
+        });
+    }
+    const selectAll = [];
+    choose(
+      p,
+      "Je Gruppe nur das erste Bild behalten" +
+        (sources ? " · vorhandene Bilder bleiben geschützt" : ""),
+      false,
+      (on) => {
+        for (const set of selectAll) set(on);
+      },
+    );
+    const list = node(p, "div", null, "compare42");
+    const bar = node(p, "div", null, "actions");
+    const submit = btn33(bar, "Alle behalten", () =>
+      closeImport(p, resolve, true),
+    );
+    btn33(bar, sources ? "Import abbrechen" : "Abbrechen", () =>
+      closeImport(p, resolve, false),
+    );
+    for (const { k, blocks } of groups) {
+      node(list, "h3", state.songs[k].name);
+      const grid = node(list, "div", null, "pairs42"),
+        boxes = [];
+      function update() {
+        const last = blocks.filter((b) => !removed.has(b)).length === 1;
+        for (const box of boxes) box.disabled = last && !box.checked;
+        submit.textContent = removed.size
+          ? removed.size + " weglassen und speichern"
+          : "Alle behalten";
+      }
+      selectAll.push((on) => {
+        for (const box of boxes) {
+          box.checked = on && box.item !== blocks[0];
+          if (box.checked) removed.add(box.item);
+          else removed.delete(box.item);
+        }
+        update();
+      });
+      for (const [i, b] of blocks.entries()) {
+        const cell = node(grid, "div");
+        node(cell, "small", sources?.get(b) || "Vorhanden · " + (i + 1));
+        const im = node(cell, "img");
+        im.loading = "lazy";
+        im.alt = "Tab " + (i + 1);
+        im.src = b.src;
+        im.onclick = () => cell.classList.toggle("wide42");
+        if (
+          b.ink?.length ||
+          b.title ||
+          b.gridCells ||
+          (sources && !sources.has(b))
+        ) {
+          node(cell, "small", "Bleibt erhalten");
+        } else {
+          const box = choose(cell, "Weglassen", false, (on) => {
+            if (on) removed.add(b);
+            else removed.delete(b);
+            update();
+          });
+          box.item = b;
+          boxes.push(box);
+        }
+      }
+    }
+  });
+  if (!ok) throw cancelled;
+  for (const { k } of groups)
+    state.blocks[k] = state.blocks[k].filter((b) => !removed.has(b));
+  return removed;
 }

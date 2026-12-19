@@ -149,6 +149,7 @@ server.listen(0, "127.0.0.1", async () => {
       await folder(true);
       const count = await ev(() => Object.keys(state.songs).length);
       assert.equal(count, 216);
+      if(process.env.STAGE_LIBRARY){await require("./library.cjs")({p,c,ev,click,wait,ready,engine,log,tabs});assert.deepEqual(errors,[]);continue}
       if(process.env.STAGE_CSV)await require("./catalog.cjs")({p,ev,wait,click,log});
       if(process.env.STAGE_ROUNDTRIP){
         if(process.env.STAGE_PROOFS)await p.screenshot({path:process.env.STAGE_PROOFS+'/'+engine+'-library.png'})
@@ -248,7 +249,7 @@ server.listen(0, "127.0.0.1", async () => {
         "Tabs fehlen",
       );
       const cordula=await ev(async()=>{let k=Object.keys(state.songs).find(k=>/cordula/i.test(state.songs[k].name));return Promise.all(blocksFor(k).map(async b=>{const im=new Image();im.src=b.src;await im.decode();return TabReader.scan(im)}))});
-      assert.deepEqual(cordula[0].split("\n").map(l=>l[0]),["e","B","G"]);log("Cordula OCR 3 rows PASS")
+      assert.deepEqual(cordula[0].split("\n\n").map(g=>g.split("\n").map(l=>l[0])),[["e","B","G"],["e","B","G"]]);log("Cordula OCR 3 rows PASS")
       assert.deepEqual(await ev(()=>state.sets.slice(0,6).map(s=>s.ids.filter(k=>blocksFor(k).length).length)),[4,7,8,8,7,11]);
       const download = p.waitForEvent("download");
       await ev(()=>$("settings").open=true);await click("#saveBackup");

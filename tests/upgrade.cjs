@@ -4,7 +4,7 @@ const fs = require("node:fs"),
   path = require("node:path"),
   assert = require("node:assert/strict");
 const scope = "/EasyJamStage/",
-  old = path.resolve(__dirname, "../../EasyJam_Stage_0.4.0/docs"),
+  old = path.resolve(__dirname, "../../EasyJam_Stage_0.4.1/docs"),
   release = path.resolve(__dirname, "../docs");
 let dir = old;
 const server = http.createServer((req, res) => {
@@ -84,7 +84,7 @@ server.listen(0, "127.0.0.1", async () => {
         );
         await Promise.all([p.waitForEvent("load"), p.click("#update")]);
         await ready();
-        assert.match(await p.innerText(".foot"), /0\.4\.1/);
+        assert.match(await p.innerText(".foot"), /0\.4\.2/);
         assert.equal(
           await p.evaluate(() => {
             const x = structuredClone(state);
@@ -109,7 +109,7 @@ server.listen(0, "127.0.0.1", async () => {
           }),
           before,
         );
-        console.log(engine.name(), "0.4.0 -> 0.4.1 offline PASS");
+        console.log(engine.name(), "0.4.1 -> 0.4.2 offline PASS");
       } finally {
         await b.close();
       }

@@ -1,4 +1,4 @@
-# EasyJam Stage 0.4.1 · Tempo und Live-Klick
+# EasyJam Stage 0.4.2 · Tempo und Live-Klick
 
 ## In fünf Minuten ausprobieren
 

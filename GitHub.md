@@ -1,4 +1,4 @@
-# EasyJam Stage 0.4.1 auf GitHub Pages
+# EasyJam Stage 0.4.2 auf GitHub Pages
 
 1. Vor dem Update auf jedem iPad unter **Einstellungen → Backup exportieren** ein eigenes Backup sichern.
 2. In GitHub Desktop das bestehende Repository wählen und **Repository → Show in Explorer** öffnen.
@@ -10,17 +10,16 @@
 ## Summary
 
 ~~~text
-EasyJam Stage 0.4.1 – iCloud-Importdatei, gemeinsame Tabs und Notizen-PDF
+EasyJam Stage 0.4.2 – Tab-Vergleich beim Upload, eigene Sets und Scrollmenü
 ~~~
 
 ## Description
 
 ~~~text
-- Hauptordner direkt laden oder einen datierten Songstand als JSON weitergeben.
-- Songs und BPM unabhängig übernehmen, persönliche Notizen und Tabs erhalten.
-- Tab-Vorschläge gesammelt prüfen, identische Songs verknüpfen und doppelte Inhalte vermeiden.
-- Umgebrochene Tab-Zeilen erkennen und kurze Saitenausschnitte bearbeiten.
-- Alle persönlichen Notizen nach Sets als PDF sichern.
-- Auto-Scroll direkt starten, Vorlauf je Song einstellen und Akkorde separat schalten.
-- Offline-Cache und automatische Tests aktualisieren.
+- Beim Import identische Tab-Ausschnitte überspringen und ähnliche Bilder gesammelt vergleichen.
+- PDF-Schnitte an Leerzeilen ausrichten und reine Songüberschriften überspringen.
+- Mehrere Saitengruppen in der Texterkennung getrennt anzeigen.
+- Songs aus der durchsuchbaren Bibliothek zu Sets hinzufügen und unabhängig entfernen.
+- Scrolltempo und Vorlauf bündeln, Akkorde nur live schalten und den Datei-Export hervorheben.
+- Lokale Daten nach Backup-Angebot und Sicherheitsabfrage zurücksetzen.
 ~~~

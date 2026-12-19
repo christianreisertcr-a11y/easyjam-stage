@@ -1,29 +1,27 @@
-# EasyJam Stage 0.4.1 · Prüfung vor Veröffentlichung
+# EasyJam Stage 0.4.2 · Prüfbericht
 
-**Lokal getestet** mit Playwright in Chrome 158 und WebKit 27.2 auf Windows. Browserfenster mit Touch-Emulation. Für den WebKit-Ordnerdialog wurden relative Pfade im Test bereitgestellt. Kein physisches iPad und kein Zugriff auf den iCloud-Account.
+Die lokalen Tests laufen in isolierten Browserprofilen mit Playwright unter Windows. Die vorhandene Bibliothek der Band und iCloud wurden dabei nicht verändert.
 
-| Prüfung | Beobachtung |
-| --- | --- |
-| Ordner und Abgleich | 22 Sets, 216 von 218 Dateien ausgewählt. Identischer Abgleich und Änderung in einem Unterordner geprüft. |
-| Importdatei | Rund 1,81 MB. Export aller 216 Songs und Import in einen zweiten leeren Browserkontext. Setnamen, Reihenfolge, Songnamen, Datenlängen und BPM verglichen. |
-| Persönliche Daten | Abweichende Live-BPM, Umnummerierung, bearbeitete Tabs, Notizen, Stift und Zoom geprüft. Song- und BPM-Auswahl getrennt getestet. Ältere Auswahl, Abbruch, ungültige Daten und Offline-Neustart geprüft. |
-| Tabs | Sechs PDF-Sammlungen, 42 von 45 Abschnitten automatisch zugeordnet. Drei Vorschläge manuell bestätigt. Getrennte Version, geteilte Bearbeitung, identische Text-Tabs und Mehrfachauswahl geprüft. |
-| OCR | Cordula Grün zeigt e, B und G über zwei umgebrochene Systeme. Einzelne Bünde unsicher, Browser liefern teilweise unterschiedliche Ziffern. Immer am Bild prüfen. Korrektur im Editor und Erhalt des Originals getestet. |
-| PDF | Sammel-PDF für Notizen heruntergeladen und PDF-Kennung kontrolliert. Export mit und ohne Stift, Zoom und Favoriten getestet. |
-| Live | Start direkt per Taste, Vorlauf am Song, Tempowechsel, Akkordbeispiele und Songwechsel geprüft. Messung der Navigationshöhe bei 768 und 1024 Pixeln ergab 59 Pixel. |
-| Update | Migration 0.4.0 → 0.4.1 mit gespeichertem Testbestand, danach Offline-Neustart in beiden Browsern. Unvollständige Veröffentlichung in Chrome abgewiesen. |
-| Metronom | Acht Klicks in Chrome, WebKit hier nur visuell. Berechnete Zeitabweichung bei 44,1 und 48 kHz über 30 Minuten maximal ein Sample. |
+## Tab-Upload
 
-## Für die nächste Probe
+- Mit dem Songbestand aus 22 Sets und 216 Songvorkommen drei Set-1-PDFs gemeinsam geladen. Die Vergleichsansicht gruppierte vier Songs, darunter „Cordula Grün“ und „Er gehört zu mir“. Nach der Sammelauswahl blieb je Beispiel ein Bild. In Chrome und WebKit geprüft.
+- Beim Test mit 24 PDFs einschließlich älterer Versionen fanden Chrome und WebKit jeweils 32 Gruppen mit möglichen Übereinstimmungen. Unklare Songzuordnungen wurden in diesem Durchlauf übersprungen. Doppelte Bilder können bei stark unterschiedlichen Ausschnitten, anderer Skalierung oder abweichender Songzuordnung unerkannt bleiben. Ähnliche Bilder müssen vor der Übernahme geprüft werden. Der erste Vorschlag kann musikalisch von den übrigen Fassungen abweichen.
+- Auf der ersten Seite der Set-1-PDFs war die unterste Zeile des zweiten Abschnitts an der Schnittkante abgeschnitten. Die neue Erkennung nutzt den tatsächlichen Leerraum vor der Überschrift. Die nachgestellte eingeklammerte Liste ohne Tabs entfällt im Test. Bereits abgeschnittene Bilder können nur aus der Originaldatei vollständig neu eingelesen werden.
+- „Cordula Grün“ ergibt zwei getrennte Dreiergruppen mit e, B und G. Zusätzlich wurden Ausschnitte mit einer, zwei, drei, vier und sechs Saiten künstlich erzeugt und die Beschriftungen geprüft. Bundnummern und Sonderzeichen können weiterhin falsch erkannt werden.
 
-1. Vor dem Update auf jedem Gerät das persönliche Backup in einem privaten Ordner sichern. Bisherige App-Adresse und Startart beibehalten.
-2. Auf aktuellem iPad den vollständigen Hauptordner in Dateien laden und in EasyJam abgleichen. Nach einer kleinen Änderung eine Importdatei sichern und auf iCloud warten.
-3. Auf dem ältesten Gerät eine markante Notiz und ein eigenes Live-Tempo setzen. Die neue Datei laden, BPM abwählen, anschließend Song, Notiz, Tempo und Tabs vergleichen. Zweiten Durchlauf mit mehreren ausgewählten Exporten prüfen.
-4. Handschrift, PDF-Seiten, Tab-Sonderzeichen und den Zeilenumbruch von Cordula Grün am echten Gerät prüfen. Getrennte Arrangements als eigene Kopie führen.
-5. „Offline bereit“ abwarten. Im Flugmodus App schließen und neu starten. Einen Song aus Sonstiges, einen Tab und ein PDF öffnen. Scrollgeschwindigkeit und Pegel am Mischpult bei der Probe gesondert beurteilen.
+## Bedienung und Datensicherheit
 
-**Grenzen** Die iOS-Teilen-Funktion, iCloud-Dateiauswahl, Verhalten auf älteren iPadOS-Versionen, iPhone, Apple Pencil und Audioausgabe am Mischpult sind vor Ort zu testen. Optisch ähnliche, anders gerenderte Tabs werden vorsichtshalber behalten. Die freie Notizseite gilt je Songvorkommen. Der Vorlauf ersetzt eine zusätzliche Startverzögerung in Sekunden.
+- In Chrome und WebKit den Vorlauf auf 30 Prozent gesetzt, einen Songwechsel durchgeführt und die Speicherung geprüft. Play/Pause und Akkorde bleiben direkt erreichbar.
+- Song aus der Bibliothek über die Suche einem lokalen Set hinzugefügt, daraus entfernt und erneut hinzugefügt. 216 Einträge, der zugehörige Tab und die persönliche Notiz blieben erhalten.
+- Zurücksetzen abgebrochen, danach im Offline-Modus mit Backup ausgeführt. Die Testbibliothek und lokale Rücksicherung waren nach dem Neustart leer. Wiederherstellung des Backups mit 23 Sets einschließlich Testset geprüft.
+- Migration von 0.4.1 mit Offline-Neustart, Austausch per Importdatei, BPM-Schutz und PDF-Export in Chrome und WebKit getestet.
 
-## Tests wiederholen
+## Vor der Probe
 
-Node.js, Playwright, Chrome und WebKit werden benötigt. Die Testdaten befinden sich außerhalb des veröffentlichten Projekts. Nach **node build.cjs** die Skripte **node tests/upgrade.cjs**, **node tests/timing.cjs**, **node tests/levels.cjs** und **node tests/browser.cjs** ausführen. Für zusätzliche Browserdurchläufe jeweils eine Variable auf 1 setzen und danach entfernen. STAGE_BAND testet den Datenaustausch, STAGE_PRACTICE die Bedienung, STAGE_ROUNDTRIP den Vollbestand und STAGE_TEMPO die Live-Funktionen. STAGE_CSV und STAGE_FIXTURE nehmen absolute Pfade zur BPM-Liste bzw. zur alten Banddatei an.
+Auf dem echten iPad zuerst ein persönliches Backup sichern. Zur Prüfung der neuen Importlogik reicht ein separater Testbestand. Für einen Neuaufbau mit Werksreset unbedingt vorher Notizen sichern. Ein vollständiges Backup bringt beim Wiederherstellen auch die alten Tabs mit. Die Band-Importdatei enthält keine privaten Notizen.
+
+Die Hardwaretests für iPadOS, iCloud-Dateiauswahl, Apple Pencil und große Uploads auf älteren Geräten stehen aus. Im WebKit-Test hat das Testprogramm die Ordnerpfade übergeben.
+
+## Wiederholen
+
+Mit Node.js, Playwright, Chrome und WebKit im Projektordner **node build.cjs**, **node tests/upgrade.cjs** und **node tests/browser.cjs** ausführen. Für weitere Browserläufe jeweils eine Umgebungsvariable auf 1 setzen und danach entfernen. STAGE_LIBRARY testet Saitengruppen, Variantenvergleich, Bibliothek und Zurücksetzen. Zusammen mit STAGE_FULL werden alle PDF-Sammlungen geprüft. STAGE_PRACTICE, STAGE_BAND und STAGE_TEMPO starten die übrigen Spezialtests. Die privaten Testdateien liegen außerhalb des Projektordners.

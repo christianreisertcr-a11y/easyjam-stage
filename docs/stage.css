@@ -281,3 +281,19 @@ body.live nav :is(#rideRun,#rideChords,#scrollOpen){min-height:40px;white-space:
 body.live nav #rideRun{min-width:42px}
 @media(max-width:900px){body.live nav{flex-wrap:wrap}}
 
+
+#home .rail #shareBand{color:#ff948b;border:1px solid #ff91853d;background:#ff948b0c;gap:7px}
+#shareBand:before{content:"↑";font-size:19px}
+#home .rail #resetApp,#review33 .danger42{color:#ff948b}
+#addExisting{display:block;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;color:var(--mint);padding:17px;background:#64ebc209}
+#libraryFind{width:100%;padding:12px}
+.libResults{overflow:auto;max-height:49dvh;margin:12px 0}
+#ride{align-items:center}
+#rideRate{white-space:nowrap;min-width:52px;text-align:center}
+#scrollOpen[aria-expanded=true]{color:var(--mint)}
+#review33 .pairs42{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#review33 .pairs42>div{min-width:0;overflow-wrap:anywhere}
+#review33 .pairs42 img{display:block;width:100%;height:auto;max-height:none;cursor:zoom-in}
+#review33 .pairs42 .wide42{grid-column:1/-1}
+#review33 .compare42{max-height:56dvh;overflow:auto}
+

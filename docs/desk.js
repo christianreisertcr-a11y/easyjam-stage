@@ -24,7 +24,7 @@ function showChecked(){
  $('syncTime').title=check?.root||''
 }
 function renderHome(){
- $("hideChords").checked=!!state.hideChords;showChecked()
+ showChecked()
  const t=$('tiles'),query=$('findSet').value.trim().toLowerCase()
  t.replaceChildren()
  $('shelf').classList.toggle('selected',!extras);$('other').classList.toggle('selected',extras)

@@ -125,7 +125,7 @@ const Player = (() => {
   bar.id = "ride";
   bar.hidden = true;
   bar.innerHTML =
-    '<button id="slower" aria-label="Langsamer">−</button><button id="rideRun">Start</button><button id="faster" aria-label="Schneller">+</button><button id="rideChords">Akkorde</button><button id="rideHide" aria-label="Leiste schließen">×</button>';
+    '<button id="slower" aria-label="Langsamer">−</button><output id="rideRate"></output><button id="rideRun">Start</button><button id="faster" aria-label="Schneller">+</button><button id="rideChords">Akkorde</button><button id="rideHide" aria-label="Leiste schließen">×</button>';
   document.querySelector("nav").after(bar);
   for (const id of ["rideRun", "rideChords"]) {
     $(id).classList.add("liveonly");
@@ -138,6 +138,7 @@ const Player = (() => {
   $("leadSpace").onchange = () => {
     if (!song()) return;
     song().leadSpace = Number($("leadSpace").value);
+    pause();
     renderSheet();
     sc.scrollTop = 0;
     persist();
@@ -155,7 +156,8 @@ const Player = (() => {
     return r?.live || r?.bpm;
   };
   function draw() {
-    $("scrollOpen").textContent = Math.round(rate() * 100) + " %";
+    $("rideRate").textContent = Math.round(rate() * 100) + " %";
+    $("scrollOpen").setAttribute("aria-expanded", String(!bar.hidden));
     $("scrollOpen").title = "Scrolltempo und Vorlauf";
     $("leadSpace").value = String(song()?.leadSpace || 0);
     $("rideRun").textContent = frame ? "Ⅱ" : "▶";
@@ -179,6 +181,7 @@ const Player = (() => {
   function stop() {
     pause();
     bar.hidden = true;
+    draw();
   }
   function sync(k) {
     if (active !== k) {
@@ -204,7 +207,7 @@ const Player = (() => {
   }
   function toggle(on) {
     state.hideChords = on;
-    $("hideChords").checked = on;
+
     const ratio = sc.scrollTop / Math.max(1, sc.scrollHeight - sc.clientHeight);
     if (song() && ["txt", "rtf"].includes(song().ext)) {
       renderSheet();
@@ -217,7 +220,10 @@ const Player = (() => {
     bar.hidden = !bar.hidden;
     draw();
   }
-  $("rideHide").onclick = () => (bar.hidden = true);
+  $("rideHide").onclick = () => {
+    bar.hidden = true;
+    draw();
+  };
   $("rideChords").onclick = () => toggle(!state.hideChords);
   $("rideRun").onclick = () => {
     if (frame) return pause();

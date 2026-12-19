@@ -62,6 +62,7 @@ function step(d) {
     n >= 0 &&
     n < a.length &&
     document.body.classList.contains("live") &&
+    !!current().sourcePath && !current().libraryIds?.includes(a[n]) &&
     a.some((k) => num(state.songs[k].name) !== null) &&
     num(state.songs[a[n]].name) === null
   )
@@ -232,7 +233,7 @@ function render() {
     let row = document.createElement("li");
     row.className =
       (i === idx ? "active " : "") +
-      (num(state.songs[k].name) === null &&
+      (s.sourcePath && !s.libraryIds?.includes(k) && num(state.songs[k].name) === null &&
       s.ids.some((j) => num(state.songs[j].name) !== null)
         ? "reserve"
         : "");
@@ -255,7 +256,7 @@ function render() {
     }
     l.append(row);
   });
-  let x = song();
+  if(s)btn33(l,"＋ Songs aus Bibliothek hinzufügen",pickLibrary).id="addExisting";
   syncNotes();openPage();
 }
 function renderSheet(){let x=song();
@@ -964,3 +965,44 @@ function pickTabs() {
   });
   btn33(p, "Abbrechen", () => p.remove());
 }
+
+function pickLibrary(){
+ exclusive(async()=>{
+  const set=current()
+  const chosen=await new Promise(resolve=>{
+   const p=importPanel("Songs hinzufügen")
+   node(p,"p","Für "+set.name+" auswählen. Songs bleiben beim Entfernen aus dem Set in der Bibliothek.")
+   const find=node(p,"input");find.type="search";find.placeholder="Song oder Set suchen";find.id="libraryFind"
+   const list=node(p,"div",null,"libResults")
+   const picked=new Set(),origins=new Map(),existing=new Set(set.ids.map(k=>canonical(state.songs[k].name)))
+   for(const s of state.sets)for(const k of s.ids)origins.set(k,[...(origins.get(k)||[]),s.name])
+   const entries=Object.entries(state.songs).sort((a,b)=>a[1].name.localeCompare(b[1].name,"de",{numeric:true}))
+   const bar=node(p,"div",null,"actions")
+   const ok=btn33(bar,"Hinzufügen",()=>closeImport(p,resolve,[...picked]))
+   btn33(bar,"Abbrechen",()=>closeImport(p,resolve,null))
+   function update(){
+    ok.disabled=!picked.size;ok.textContent=picked.size+" hinzufügen"
+    const taken=new Set([...picked].map(k=>canonical(state.songs[k].name)))
+    for(const box of list.querySelectorAll("input"))box.disabled=!box.checked&&taken.has(box.dataset.name)
+   }
+   function paint(){
+    list.replaceChildren()
+    const terms=find.value.trim().split(/\s+/).map(Tempo.clean)
+    for(const [k,s] of entries){
+      const name=canonical(s.name),origin=origins.get(k)?.join(" · ")||"Ohne Set"
+      if(existing.has(name)||!terms.every(t=>Tempo.clean(s.name+" "+origin).includes(t)))continue
+      const box=choose(list,s.name+" · "+origin,picked.has(k),on=>{if(on)picked.add(k);else picked.delete(k);update()})
+      box.dataset.name=name
+    }
+    if(!list.children.length)node(list,"p","Keine weiteren Songs gefunden.")
+    update()
+   }
+   find.oninput=paint;paint();find.focus()
+  })
+  if(!chosen?.length)throw cancelled
+  set.ids.push(...chosen)
+  set.libraryIds=[...new Set([...(set.libraryIds||[]),...chosen])]
+  return {view:"setview"}
+ })
+}
+
